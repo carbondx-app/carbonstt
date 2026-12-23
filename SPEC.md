@@ -53,7 +53,7 @@ Design goals:
   5. **Microphone** (device dropdown, Refresh, 5 s sample with level bar and playback)
   6. **Hotkeys** (interactive key-combo capture, duplicate validation)
   7. **Behaviour** (clipboard/typing options, exceptions per window in `app-rules.ts`, portable secrets toggle, overlay geometry/auto-hide, logging, Open App Folder; its Overlay Design page has a preview, themes, opacity, colours and `overlay.css`)
-  8. **History** (searchable last 50 dictations, preview, copy, clear, right-click a word: `term-menu.ts`)
+  8. **History** (searchable last 50 dictations, preview, copy, clear, right-click a word or Add Word: `term-menu.ts`)
   9. **Statistics** (`statistics.ts`)
 
 ## 4. Checks

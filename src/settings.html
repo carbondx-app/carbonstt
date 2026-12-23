@@ -112,6 +112,8 @@
       }
       .provider-card .status-pill { padding: 0 8px; }
       #btn-compare-providers { flex-shrink: 0; padding: 4px 8px; font-size: 12px; }
+      /* In a small window the sidebar scrolls instead of squeezing the list. */
+      #provider-list { min-height: 110px; }
       #btn-provider-folder, #btn-reload-providers { flex-shrink: 0; }
       .unsaved-row { flex: 1; display: flex; align-items: center; gap: 8px; }
       .unsaved-row span { flex: 1; color: var(--status-warn); }
@@ -352,6 +354,7 @@
           var(--status-live-bg);
       }
       .pill-select:hover { border-color: var(--copper-border); }
+      .pill-select:focus-visible { outline: 2px solid var(--copper); outline-offset: 1px; }
       .pill-select::before { content: attr(data-label); white-space: pre; }
       .link-button {
         border: 0;
@@ -436,6 +439,7 @@
         word-break: break-word;
       }
       [hidden] { display: none !important; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       .repl-result {
         min-height: 34px;
         max-height: 110px;
@@ -530,6 +534,7 @@
         background: var(--carbon-panel);
       }
       .setup-head { display: flex; align-items: baseline; justify-content: space-between; }
+      #setup-title:focus { outline: none; }
       .setup-body { overflow-y: auto; min-height: 220px; }
       .setup-body p { margin-bottom: 10px; color: var(--text-secondary); }
       .setup-actions { display: flex; align-items: center; gap: 8px; }
@@ -541,6 +546,13 @@
       }
       .inline-status.ok { color: var(--status-live); }
       .inline-status.err { color: var(--status-error); }
+      /* Windows High Contrast drops backgrounds and draws every border alike. */
+      @media (forced-colors: active) {
+        .nav-tab.active, .provider-card.selected, .vocab-item.selected, .chip.on, .setup-choice.on {
+          border: 3px solid Highlight;
+        }
+        .mic-meter-fill { background: Highlight; }
+      }
     </style>
   </head>
   <body>
@@ -559,7 +571,7 @@
     </header>
 
     <nav class="nav-tabs" aria-label="Settings">
-      <button class="nav-tab active" data-tab="providers">Providers</button>
+      <button class="nav-tab active" data-tab="providers" aria-current="page">Providers</button>
       <button class="nav-tab" data-tab="vocabulary">Vocabulary</button>
       <button class="nav-tab" data-tab="replacements">Templates</button>
       <button class="nav-tab" data-tab="profiles">Profiles</button>
@@ -574,10 +586,11 @@
       <section id="tab-providers" class="tab-panel active">
         <div class="split-layout">
           <aside class="sidebar-list">
-            <div id="provider-list" class="vocab-list-scroll"></div>
+            <div id="provider-list" class="vocab-list-scroll" role="group" aria-label="Providers"></div>
             <button id="btn-reload-providers" class="btn btn-secondary" data-tooltip="Read the provider files again after changing them">Reload Providers</button>
             <button id="btn-provider-folder" class="btn btn-secondary">Open Providers Folder</button>
-            <button id="btn-compare-providers" class="btn btn-ghost" data-tooltip="Opens Soniox Compare in your browser: speak once, see several providers side by side. Your voice goes to all of them, so use invented text only.">Compare Providers Live ↗</button>
+            <p id="compare-help" class="field-help" style="margin:0; flex-shrink:0;">Opens Soniox Compare. Your voice goes to all providers there: use invented text only.</p>
+            <button id="btn-compare-providers" class="btn btn-ghost" aria-describedby="compare-help">Compare Providers Live ↗</button>
           </aside>
           <div id="provider-detail" class="panel-card">
             <p style="color: var(--text-secondary);">Loading providers from TOML manifests...</p>
@@ -620,7 +633,7 @@
               <button id="btn-vocab-open" class="btn btn-secondary" data-tooltip="Open in the default text editor" disabled>Open in Editor</button>
               <button id="btn-vocab-export" class="btn btn-secondary" disabled>Export</button>
               <button id="btn-vocab-delete" class="btn btn-secondary" disabled>Delete</button>
-              <span id="vocab-status" class="inline-status"></span>
+              <span id="vocab-status" class="inline-status" role="status"></span>
             </div>
 
             <textarea
@@ -657,7 +670,7 @@
           <div class="panel-card vocab-editor-panel">
             <div class="vocab-editor-toolbar">
               <h3 id="repl-title" style="font-size:15px; flex:1;">Select a file</h3>
-              <span id="repl-status" class="inline-status" data-setting-status></span>
+              <span id="repl-status" class="inline-status" role="status" data-setting-status></span>
               <span id="repl-active" class="status-pill" hidden></span>
               <button id="btn-repl-open" class="btn btn-secondary" data-tooltip="Open in the default text editor" disabled>Open in Editor</button>
               <button id="btn-repl-delete" class="btn btn-secondary" disabled>Delete</button>
@@ -692,18 +705,18 @@
             A profile remembers provider, language, vocabularies and templates. Changes you make in the other tabs belong to the active profile.
             Switch here, from the tray or overlay menu, or with a hotkey.
           </p>
-          <div id="profile-list"></div>
+          <div id="profile-list" role="group" aria-label="Profiles"></div>
           <div class="profile-new">
             <input id="profile-name" type="text" maxlength="30" placeholder="New profile, e.g. Work emails" aria-label="Name of the new profile" />
             <select id="profile-provider" aria-label="Provider"></select>
             <button id="btn-profile-create" class="btn btn-primary">Create and Use</button>
           </div>
-          <div class="chip-row" id="profile-languages" style="margin-top:8px;"></div>
+          <div class="chip-row" id="profile-languages" role="group" aria-label="Languages of the new profile" style="margin-top:8px;"></div>
           <p id="profile-hint" class="field-help"></p>
 
           <h3>Your Languages</h3>
           <p class="field-help" style="margin:0 0 8px;">The first one has priority. Providers that take a single language get only that one.</p>
-          <div id="language-list"></div>
+          <div id="language-list" role="group" aria-label="Your languages"></div>
           <div class="mic-row" style="max-width:360px;">
             <input id="language-add" type="text" list="language-options" placeholder="Add a language: name or code" aria-label="Add a language" />
             <datalist id="language-options"></datalist>
@@ -741,7 +754,7 @@
                aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="mic-meter-fill" class="mic-meter-fill"></div>
           </div>
-          <span id="mic-status" class="inline-status"></span>
+          <span id="mic-status" class="inline-status" role="status"></span>
           <p class="field-help">The sample stays in memory and is not sent anywhere.</p>
         </div>
       </section>
@@ -753,9 +766,9 @@
             Click a shortcut, then press the new keys. Esc cancels, Backspace disables. The keys for Commit and Discard
             are taken only while you dictate or text is waiting; otherwise other applications can use them.
           </p>
-          <div id="hotkey-list"></div>
+          <div id="hotkey-list" role="group" aria-label="Global hotkeys"></div>
           <p id="hotkey-note" class="field-help"></p>
-          <span id="hotkey-status" class="inline-status"></span>
+          <span id="hotkey-status" class="inline-status" role="status"></span>
         </div>
       </section>
 
@@ -820,7 +833,7 @@
               For applications where pasting fails, such as Remote Desktop. Fill in a program, a part of the window title, or both. A title alone
               works in any program, for example for one web page in Chrome. The first match counts. A line break in typed text presses Enter.
             </p>
-            <div id="app-rule-list"></div>
+            <div id="app-rule-list" role="group" aria-label="Exceptions for some windows"></div>
             <button id="btn-rule-add" class="btn btn-secondary">+ Add Window</button>
             <div id="rule-picker" class="rule-picker" hidden></div>
           </div>
@@ -853,7 +866,7 @@
               Files are not encrypted. With Off, discarded text cannot be recovered; only the last
               dictation stays in memory, to insert it again.
             </p>
-            <div id="history-mode-confirm" class="confirm-row" style="display:none;">
+            <div id="history-mode-confirm" class="confirm-row" role="alert" style="display:none;">
               <span>This deletes the saved dictations from this computer.</span>
               <button type="button" id="btn-history-mode-ok" class="btn btn-danger-confirm">Delete and switch</button>
               <button type="button" id="btn-history-mode-cancel" class="btn btn-secondary">Cancel</button>
@@ -932,8 +945,8 @@
             <button id="btn-history-clear" class="btn btn-secondary">Clear History</button>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; min-height:18px;">
-            <span style="font-size:11.5px; color:var(--text-muted);">Double-click to copy. Right-click a word to add it to a vocabulary or correct it.</span>
-            <span id="history-status" class="inline-status"></span>
+            <span style="font-size:11.5px; color:var(--text-muted);">Double-click to copy. Right-click a word, or use Add Word, to add it to a vocabulary or correct it.</span>
+            <span id="history-status" class="inline-status" role="status"></span>
           </div>
           <div id="history-list" class="history-list"></div>
         </div>
@@ -961,6 +974,10 @@
     </main>
 
     <div id="term-menu" class="term-menu" role="dialog" aria-label="Add to vocabulary" hidden>
+      <div id="term-word-row" style="margin-bottom:8px;" hidden>
+        <label class="field-label" for="term-word">Word in the dictation</label>
+        <select id="term-word"></select>
+      </div>
       <label class="field-label" for="term-text">Correct spelling</label>
       <input id="term-text" type="text" />
       <label class="field-label" for="term-file" style="margin-top:8px;">Vocabulary</label>
@@ -970,13 +987,13 @@
         <button id="btn-term-add" class="btn btn-primary">Add</button>
         <button id="btn-term-cancel" class="btn btn-secondary">Cancel</button>
       </div>
-      <span id="term-status" class="inline-status err"></span>
+      <span id="term-status" class="inline-status err" role="alert"></span>
     </div>
 
     <div id="setup" class="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title" hidden>
       <div class="setup-card">
         <div class="setup-head">
-          <h2 id="setup-title"></h2>
+          <h2 id="setup-title" tabindex="-1"></h2>
           <span id="setup-step" class="field-help"></span>
         </div>
         <div id="setup-body" class="setup-body"></div>
@@ -990,9 +1007,12 @@
       </div>
     </div>
 
+    <!-- For messages next to controls that are replaced while they change. -->
+    <div id="announcer" class="visually-hidden" role="status"></div>
+
     <footer class="footer-bar">
       <span id="behaviour-status" class="inline-status" data-setting-status role="status"></span>
-      <div id="unsaved-row" class="unsaved-row" role="alert" hidden>
+      <div id="unsaved-row" class="unsaved-row" role="alert" tabindex="-1" hidden>
         <span id="unsaved-text"></span>
         <button id="btn-close-discard" class="btn btn-secondary">Close Without Saving</button>
         <button id="btn-close-save" class="btn btn-primary">Save and Close</button>

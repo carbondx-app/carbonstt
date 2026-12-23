@@ -2,6 +2,19 @@
 
 The version number is set in `src-tauri/Cargo.toml` and shown at the top of Settings.
 
+## Unreleased
+
+### Added
+- History: **Add Word** does the same as right-clicking a word, also with the keyboard.
+
+### Fixed
+- Settings and setup keep the keyboard focus after a choice, a save or a new setup step. Tab no longer reaches the page
+  behind setup.
+- Screen readers name the action of each hotkey and the row of each button, and read out status messages.
+- Windows High Contrast shows which tab, provider, file and language is chosen.
+- Exceptions for some windows: text typed right after leaving a field was lost.
+- The privacy note of Compare Providers Live is shown as text, not only on hover.
+
 ## 0.4.0 - 2026-12-23
 
 First public release.

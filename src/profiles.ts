@@ -1,5 +1,6 @@
 /** Profiles tab: profiles, the user's languages and what each provider supports. */
 import { invoke } from "@tauri-apps/api/core";
+import { replaceKeepingFocus } from "./focus";
 
 export type Level = "strong" | "supported" | "limited" | "unconfirmed" | "unsupported";
 
@@ -143,7 +144,10 @@ function renderProfiles(data: Overview) {
       row.append(pill);
     } else {
       const { name } = profile;
-      row.append(button("Use", () => void run("switch_profile", { name }, `Using ${name}`)));
+      const use = button("Use", () => void run("switch_profile", { name }, `Using ${name}`));
+      use.setAttribute("aria-label", `Use ${name}`);
+      use.dataset.key = `use:${name}`;
+      row.append(use);
     }
     const remove = button("Delete", () => {
       if (remove.classList.contains("btn-danger-confirm")) {
@@ -151,23 +155,28 @@ function renderProfiles(data: Overview) {
         return;
       }
       remove.textContent = "Confirm";
+      remove.setAttribute("aria-label", `Confirm: delete ${profile.name}`);
       remove.classList.add("btn-danger-confirm");
       window.setTimeout(() => {
         remove.textContent = "Delete";
+        remove.setAttribute("aria-label", `Delete ${profile.name}`);
         remove.classList.remove("btn-danger-confirm");
       }, 3000);
     });
+    remove.setAttribute("aria-label", `Delete ${profile.name}`);
+    remove.dataset.key = `delete:${profile.name}`;
     row.append(remove);
     return row;
   });
   if (!rows.length) rows.push(rowItem("No profiles yet", "Your current settings become the profile \"Default\" when you add one."));
-  byId("profile-list").replaceChildren(...rows);
+  replaceKeepingFocus(byId("profile-list"), ...rows);
 }
 
 function renderNewProfile(data: Overview) {
   chosen = chosen.filter((code) => data.languages.includes(code));
   if (!chosen.length) chosen = data.languages.slice(0, 1);
-  byId("profile-languages").replaceChildren(
+  replaceKeepingFocus(
+    byId("profile-languages"),
     ...data.languages.map((code) => {
       const on = chosen.includes(code);
       const chip = button(
@@ -181,6 +190,7 @@ function renderNewProfile(data: Overview) {
         `chip${on ? " on" : ""}`,
       );
       chip.setAttribute("aria-pressed", String(on));
+      chip.dataset.key = code;
       return chip;
     }),
   );
@@ -205,7 +215,8 @@ function renderHint(data: Overview) {
 
 function renderLanguages(data: Overview) {
   const save = (languages: string[], done: string) => void run("set_languages", { languages }, done);
-  byId("language-list").replaceChildren(
+  replaceKeepingFocus(
+    byId("language-list"),
     ...data.languages.map((code, index) => {
       const row = rowItem(`${languageName(code)} (${code})`, index === 0 ? "Priority" : "");
       row.style.maxWidth = "360px";
@@ -215,8 +226,12 @@ function renderLanguages(data: Overview) {
         save(next, "Order saved");
       });
       up.disabled = index === 0;
+      up.setAttribute("aria-label", `Move up ${languageName(code)}`);
+      up.dataset.key = `up:${code}`;
       const remove = button("Remove", () => save(data.languages.filter((c) => c !== code), `Removed ${languageName(code)}`));
       remove.disabled = data.languages.length === 1;
+      remove.setAttribute("aria-label", `Remove ${languageName(code)}`);
+      remove.dataset.key = `remove:${code}`;
       row.append(up, remove);
       return row;
     }),

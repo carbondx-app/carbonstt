@@ -151,3 +151,8 @@
 @media (prefers-reduced-motion: reduce) {
   #status-pill.brief.recording .dot { animation: none; }
 }
+/* Windows High Contrast replaces background colours, which would hide these. */
+@media (forced-colors: active) {
+  #level-meter span, #status-pill .dot, #status-pill.error .dot, #status-pill.warn .dot { background: CanvasText; }
+  #status-pill.recording .dot { background: Highlight; }
+}
