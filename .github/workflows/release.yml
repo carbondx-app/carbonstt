@@ -84,11 +84,12 @@ jobs:
             src-tauri/target/**/release/bundle/**/*.msi
             src-tauri/target/**/release/bundle/**/*.dmg
             src-tauri/target/**/release/bundle/**/*.deb
-            src-tauri/target/**/release/bundle/**/*.AppImage
+            src-tauri/target/**/release/bundle/*/*.AppImage
           if-no-files-found: error
 
   draft-release:
-    if: startsWith(github.ref, 'refs/tags/')
+    # Also when an installer job got no machine: only the portable build is required.
+    if: always() && startsWith(github.ref, 'refs/tags/') && needs.windows-portable.result == 'success'
     needs: [windows-portable, installers]
     runs-on: ubuntu-latest
     permissions:
