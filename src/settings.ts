@@ -2,6 +2,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { enableAgain, replaceKeepingFocus } from "./focus";
 import { prettyShortcut } from "./shortcut";
 import { discardEdits, initReplacements, loadReplacements, saveOpenFile, unsavedFile } from "./replacements";
 import { fetchOverview, initProfiles, languageName, LEVEL_NAMES, loadProfiles } from "./profiles";
@@ -10,7 +11,7 @@ import { initStatistics, loadStatistics } from "./statistics";
 import { chosenDevice, fillDevices, saveDevice } from "./devices";
 import { renderFileList, type FileInfo } from "./file-list";
 import { initOverlayDesign, previewLook, renderPreview, type LookConfig } from "./overlay-design";
-import { initTermMenu } from "./term-menu";
+import { initTermMenu, openForText } from "./term-menu";
 import { initSetup, openSetup } from "./setup";
 import "./tooltip";
 
@@ -337,11 +338,12 @@ function showActiveProvider() {
 
 function renderProviderSidebar() {
   const listEl = document.getElementById("provider-list")!;
-  listEl.innerHTML = "";
-  for (const p of providers) {
+  const cards = providers.map((p) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `provider-card${p.id === selectedProviderId ? " selected" : ""}`;
+    btn.dataset.key = p.id;
+    if (p.id === selectedProviderId) btn.setAttribute("aria-current", "true");
     btn.innerHTML = `
       <div class="provider-card-head">
         <span class="provider-card-title">${escapeHtml(p.display_name)}</span>
@@ -353,8 +355,9 @@ function renderProviderSidebar() {
       renderProviderSidebar();
       void renderProviderDetail();
     });
-    listEl.appendChild(btn);
-  }
+    return btn;
+  });
+  replaceKeepingFocus(listEl, ...cards);
 }
 
 async function renderProviderDetail() {
@@ -385,6 +388,10 @@ async function renderProviderDetail() {
       ? `Vocabulary: up to ${provider.vocabulary_max_terms} terms`
       : "No custom vocabulary";
 
+  const focusedId = detailEl.contains(document.activeElement) ? document.activeElement!.id : null;
+  const sameProvider = detailEl.dataset.provider === provider.id;
+  detailEl.dataset.provider = provider.id;
+  if (!sameProvider) announce("");
   detailEl.innerHTML = `
     <div class="provider-header">
       <div>
@@ -414,33 +421,45 @@ async function renderProviderDetail() {
         const draft = providerDrafts.get(provider.id) ?? {};
         draft[field.key] = value;
         providerDrafts.set(provider.id, draft);
-        setInlineStatus(providerStatusEl(), "Unsaved changes");
+        // Not again on every key press.
+        if (providerStatusEl()?.textContent !== "Unsaved changes") setProviderStatus(provider.id, "Unsaved changes");
       }),
     );
   }
 
+  // The panel was replaced. After Set as Active that button is disabled.
+  if (focusedId !== null && !sameProvider) {
+    // A profile was switched. What is being typed must not end up in a field of the other provider.
+    document.querySelector<HTMLElement>("#provider-list [aria-current]")?.focus();
+  } else if (focusedId !== null) {
+    const next = focusedId === "btn-provider-activate" && provider.active ? "btn-provider-save" : focusedId;
+    // Otherwise the heading: a key meant for something else must not press a button.
+    const heading = detailEl.querySelector<HTMLElement>("h2")!;
+    heading.tabIndex = -1;
+    ((next && document.getElementById(next)) || heading).focus();
+  }
+
   if (loaded.secret_error) {
-    setInlineStatus(providerStatusEl(), `Could not read stored secret: ${loaded.secret_error}`, "err");
+    setProviderStatus(provider.id, `Could not read stored secret: ${loaded.secret_error}`, "err");
   } else if (providerDrafts.has(provider.id)) {
-    setInlineStatus(providerStatusEl(), "Unsaved changes");
+    setProviderStatus(provider.id, "Unsaved changes");
   }
 
   const testBtn = detailEl.querySelector<HTMLButtonElement>("#btn-provider-test")!;
   testBtn.addEventListener("click", async () => {
-    const status = providerStatusEl();
     testBtn.disabled = true;
-    setInlineStatus(status, "Connecting...");
+    setProviderStatus(provider.id, "Connecting...");
     try {
       // Tests what is on screen, saved or not.
       await invoke("test_provider_connection", {
         id: provider.id,
         draftValues: providerDrafts.get(provider.id) ?? {},
       });
-      setInlineStatus(status, "Connection OK", "ok");
+      setProviderStatus(provider.id, "Connection OK", "ok");
     } catch (err) {
-      setInlineStatus(status, String(err), "err");
+      setProviderStatus(provider.id, String(err), "err");
     } finally {
-      testBtn.disabled = false;
+      enableAgain(testBtn);
     }
   });
 
@@ -448,10 +467,10 @@ async function renderProviderDetail() {
     try {
       await saveProviderDraft(provider.id);
       await loadProviders();
-      setInlineStatus(providerStatusEl(), "Saved", "ok");
+      setProviderStatus(provider.id, "Saved", "ok");
     } catch (err) {
       console.error("Failed to save provider settings:", err);
-      setInlineStatus(providerStatusEl(), `Error: ${String(err)}`, "err");
+      setProviderStatus(provider.id, `Error: ${String(err)}`, "err");
     }
   });
 
@@ -460,7 +479,7 @@ async function renderProviderDetail() {
       await activateProvider(provider.id);
     } catch (err) {
       console.error("Failed to set active provider:", err);
-      setInlineStatus(providerStatusEl(), `Error: ${String(err)}`, "err");
+      setProviderStatus(provider.id, `Error: ${String(err)}`, "err");
     }
   });
 }
@@ -478,6 +497,26 @@ async function showLanguageSupport(id: string) {
 
 function providerStatusEl(): HTMLElement | null {
   return document.getElementById("provider-status");
+}
+
+/**
+ * The result of a slow test or save may arrive when another provider is on screen; then it is dropped.
+ * The element is new after every save, so screen readers get the message from one that stays.
+ */
+function setProviderStatus(id: string, message: string, kind: "ok" | "err" | "" = "") {
+  if (id !== selectedProviderId) return;
+  setInlineStatus(providerStatusEl(), message, kind);
+  announce(message);
+}
+
+let announceTimer: number | undefined;
+
+function announce(message: string) {
+  const announcer = document.getElementById("announcer")!;
+  // Emptied first, so that the same message is read out again.
+  announcer.textContent = "";
+  window.clearTimeout(announceTimer);
+  announceTimer = window.setTimeout(() => (announcer.textContent = message), 50);
 }
 
 async function saveProviderDraft(id: string) {
@@ -528,6 +567,7 @@ function renderField(
       const val = typeof option === "string" ? option : option.value;
       const chip = document.createElement("button");
       chip.type = "button";
+      chip.id = `${id}-option-${val}`;
       chip.textContent = typeof option === "string" ? option : option.label;
       const paint = () => {
         chip.className = `chip${selected.has(val) ? " on" : ""}`;
@@ -586,12 +626,15 @@ function renderField(
       input.spellcheck = false;
       const toggle = document.createElement("button");
       toggle.type = "button";
+      toggle.id = `${id}-show`;
       toggle.className = "btn btn-secondary";
       toggle.textContent = "Show";
+      toggle.setAttribute("aria-label", `Show ${field.label}`);
       toggle.addEventListener("click", () => {
         const hidden = input.type === "password";
         input.type = hidden ? "text" : "password";
         toggle.textContent = hidden ? "Hide" : "Show";
+        toggle.setAttribute("aria-label", `${toggle.textContent} ${field.label}`);
       });
       const row = document.createElement("div");
       row.className = "secret-row";
@@ -606,6 +649,8 @@ function renderField(
     const help = document.createElement("p");
     help.className = "field-help";
     help.textContent = field.help;
+    help.id = `${id}-help`;
+    group.querySelector(`[id="${id}"]`)?.setAttribute("aria-describedby", help.id);
     group.appendChild(help);
   }
   return group;
@@ -891,9 +936,12 @@ document.getElementById("btn-vocab-new")?.addEventListener("click", () => {
   vocabNewNameEl.focus();
 });
 
-document.getElementById("btn-vocab-create-cancel")?.addEventListener("click", () => {
+function cancelNewVocab() {
   vocabNewFormEl.classList.remove("open");
-});
+  document.getElementById("btn-vocab-new")!.focus();
+}
+
+document.getElementById("btn-vocab-create-cancel")?.addEventListener("click", cancelNewVocab);
 
 async function createVocabFromForm() {
   const rawName = vocabNewNameEl.value.trim();
@@ -922,7 +970,7 @@ vocabNewNameEl.addEventListener("keydown", (e) => {
     e.preventDefault();
     void createVocabFromForm();
   } else if (e.key === "Escape") {
-    vocabNewFormEl.classList.remove("open");
+    cancelNewVocab();
   }
 });
 
@@ -1047,7 +1095,7 @@ btnMicTest.addEventListener("click", async () => {
     setInlineStatus(micStatusEl, `Error: ${String(err)}`, "err");
   } finally {
     micTesting = false;
-    btnMicTest.disabled = false;
+    enableAgain(btnMicTest);
   }
 });
 
@@ -1132,6 +1180,7 @@ function renderHistoryList() {
     copyBtn.style.padding = "3px 8px";
     copyBtn.style.fontSize = "11.5px";
     copyBtn.textContent = "Copy";
+    copyBtn.setAttribute("aria-label", `Copy dictation from ${entry.time}`);
     copyBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       void copyText(entry.text, historyStatusEl, card);
@@ -1145,6 +1194,7 @@ function renderHistoryList() {
       insertBtn.style.padding = "3px 8px";
       insertBtn.style.fontSize = "11.5px";
       insertBtn.textContent = "Insert";
+      insertBtn.setAttribute("aria-label", `Insert dictation from ${entry.time}`);
       insertBtn.dataset.tooltip = "Hide Settings and insert into the previous window";
       insertBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1154,6 +1204,16 @@ function renderHistoryList() {
       });
       actions.appendChild(insertBtn);
     }
+    const wordBtn = document.createElement("button");
+    wordBtn.className = "btn btn-ghost";
+    wordBtn.style.padding = "3px 8px";
+    wordBtn.style.fontSize = "11.5px";
+    wordBtn.textContent = "Add Word";
+    wordBtn.setAttribute("aria-label", `Add word from dictation from ${entry.time} to a vocabulary, or correct it`);
+    wordBtn.addEventListener("click", () => void openForText(entry.text, wordBtn));
+    // A double-click on the card copies the text.
+    wordBtn.addEventListener("dblclick", (e) => e.stopPropagation());
+    actions.appendChild(wordBtn);
     actions.appendChild(copyBtn);
     meta.appendChild(actions);
 
@@ -1228,16 +1288,22 @@ const HOTKEY_ACTIONS: Array<[keyof HotkeyConfig, string]> = [
 ];
 
 let capturing: keyof HotkeyConfig | null = null;
+/** The last key pressed while capturing, until another key is pressed. */
+let capturedCode = "";
 
 function renderHotkeys() {
-  hotkeyListEl.innerHTML = "";
-  for (const [action, label] of HOTKEY_ACTIONS) {
+  const rows = HOTKEY_ACTIONS.map(([action, label]) => {
     const row = document.createElement("div");
     row.className = "hotkey-row";
     const name = document.createElement("span");
     name.textContent = label;
+    name.id = `hotkey-label-${action}`;
     const button = document.createElement("button");
     button.type = "button";
+    button.id = `hotkey-${action}`;
+    button.dataset.key = action;
+    // The action, then the keys.
+    button.setAttribute("aria-labelledby", `${name.id} ${button.id}`);
     button.className = `btn btn-secondary${capturing === action ? " capturing" : ""}`;
     button.textContent =
       capturing === action ? "Press keys..." : prettyShortcut(appConfig?.hotkeys[action] ?? "") || "Disabled";
@@ -1249,8 +1315,9 @@ function renderHotkeys() {
       await invoke("suspend_hotkeys").catch(console.error);
     });
     row.append(name, button);
-    hotkeyListEl.appendChild(row);
-  }
+    return row;
+  });
+  replaceKeepingFocus(hotkeyListEl, ...rows);
 }
 
 function showHotkeyErrors(errors: string[], ok: string) {
@@ -1297,9 +1364,17 @@ async function saveHotkey(action: keyof HotkeyConfig, shortcut: string) {
 }
 
 window.addEventListener("keydown", (e) => {
+  // A key that is still held must not become the shortcut, or press the button again.
+  if (!e.repeat) capturedCode = "";
+  else if (capturing || e.code === capturedCode) {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
   if (!capturing) return;
   e.preventDefault();
   e.stopPropagation();
+  capturedCode = e.code;
   if (/^(Control|Shift|Alt|Meta|OS)/.test(e.key)) return;
   const plain = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
   if (e.code === "Escape" && plain) {
@@ -1405,9 +1480,14 @@ for (const el of settingEls) {
 }
 
 document.getElementById("btn-history-mode-ok")?.addEventListener("click", () => {
+  // The question disappears with its buttons.
+  historyModeEl.focus();
   void saveSetting("history_mode", historyModeEl.value);
 });
-document.getElementById("btn-history-mode-cancel")?.addEventListener("click", renderBehaviour);
+document.getElementById("btn-history-mode-cancel")?.addEventListener("click", () => {
+  historyModeEl.focus();
+  renderBehaviour();
+});
 
 /* =========================== Behaviour / Footer =========================== */
 
@@ -1439,8 +1519,14 @@ document.getElementById("btn-overlay-reset")?.addEventListener("click", () => {
 
 initAppRules((rules) => void saveSetting("app_rules", rules));
 
-document.getElementById("btn-overlay-design")?.addEventListener("click", () => selectTab("overlay-design"));
-document.getElementById("btn-overlay-design-back")?.addEventListener("click", () => selectTab("behaviour"));
+document.getElementById("btn-overlay-design")?.addEventListener("click", () => {
+  selectTab("overlay-design");
+  document.getElementById("btn-overlay-design-back")!.focus();
+});
+document.getElementById("btn-overlay-design-back")?.addEventListener("click", () => {
+  selectTab("behaviour");
+  document.getElementById("btn-overlay-design")!.focus();
+});
 async function saveLook(patch: Partial<LookConfig>, done: string) {
   try {
     appConfig = await invoke<AppConfig>("update_behaviour", { patch });
@@ -1508,9 +1594,13 @@ const unsavedRowEl = document.getElementById("unsaved-row") as HTMLElement;
 const btnClose = document.getElementById("btn-close") as HTMLButtonElement;
 
 function askAboutUnsaved(names: string[]) {
+  const answered = unsavedRowEl.contains(document.activeElement);
   unsavedRowEl.hidden = names.length === 0;
   btnClose.hidden = names.length > 0;
   document.getElementById("unsaved-text")!.textContent = `Not saved: ${names.join(", ")}`;
+  // Close and the question replace each other.
+  if (names.length) unsavedRowEl.focus();
+  else if (answered) btnClose.focus();
 }
 
 /** Providers and files with edits that were not saved. */
@@ -1554,7 +1644,7 @@ document.getElementById("btn-close-save")?.addEventListener("click", async () =>
     closeWindow();
   } catch (err) {
     selectTab("providers");
-    setInlineStatus(providerStatusEl(), `Error: ${String(err)}`, "err");
+    setProviderStatus(selectedProviderId, `Error: ${String(err)}`, "err");
     console.error("Failed to save settings:", err);
   }
 });

@@ -62,6 +62,7 @@ let copied = false;
 function setTooltip(el: HTMLElement, label: string, shortcut = "") {
   const keys = prettyShortcut(shortcut);
   el.dataset.tooltip = keys ? `${label} (${keys})` : label;
+  if (el.ariaLabel !== label) el.ariaLabel = label;
 }
 
 function applyPrefs(next: OverlayPrefs) {

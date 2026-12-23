@@ -194,6 +194,11 @@ function resetDelete() {
   deleteBtn.classList.remove("btn-danger-confirm");
 }
 
+function cancelNew() {
+  newForm.classList.remove("open");
+  byId("btn-repl-new").focus();
+}
+
 async function create() {
   if (!newName.value.trim()) return;
   try {
@@ -250,9 +255,9 @@ export function initReplacements() {
     newName.focus();
   });
   byId("btn-repl-create").addEventListener("click", () => void create());
-  byId("btn-repl-create-cancel").addEventListener("click", () => newForm.classList.remove("open"));
+  byId("btn-repl-create-cancel").addEventListener("click", cancelNew);
   newName.addEventListener("keydown", (e) => {
     if (e.key === "Enter") void create();
-    if (e.key === "Escape") newForm.classList.remove("open");
+    if (e.key === "Escape") cancelNew();
   });
 }

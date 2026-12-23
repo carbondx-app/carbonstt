@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { fetchOverview, languageName, LEVEL_NAMES, parseLanguage, rankProviders, suggestedFor, type Overview } from "./profiles";
+import { enableAgain, replaceKeepingFocus } from "./focus";
 import { chosenDevice, fillDevices, saveDevice } from "./devices";
 import { prettyShortcut } from "./shortcut";
 
@@ -22,6 +23,8 @@ let secretField: string | undefined;
 /** Provider and key of the last successful test. */
 let tested = "";
 let level: HTMLElement | null = null;
+/** Where keyboard focus was before setup opened. */
+let opener: Element | null = null;
 /** Not completed or skipped before. */
 let firstRun = false;
 
@@ -61,10 +64,12 @@ function renderLanguages() {
       `chip${position >= 0 ? " on" : ""}`,
     );
     chip.setAttribute("aria-pressed", String(position >= 0));
+    chip.dataset.key = code;
     chips.append(chip);
   }
   const other = document.createElement("input");
   other.type = "text";
+  other.dataset.key = "other";
   other.placeholder = "Another language: name or code, then Enter";
   other.setAttribute("aria-label", "Another language");
   other.style.marginTop = "12px";
@@ -75,7 +80,7 @@ function renderLanguages() {
     if (!languages.includes(code)) languages.push(code);
     render();
   });
-  body.replaceChildren(paragraph("The one you choose first has priority. You can change this later."), chips, other);
+  replaceKeepingFocus(body, paragraph("The one you choose first has priority. You can change this later."), chips, other);
 }
 
 interface Field {
@@ -124,6 +129,7 @@ async function renderProviders() {
       `row-item setup-choice${p.id === provider ? " on" : ""}`,
     );
     choice.setAttribute("aria-pressed", String(p.id === provider));
+    choice.dataset.key = p.id;
     const text = document.createElement("div");
     text.className = "grow";
     const sub = document.createElement("div");
@@ -159,7 +165,7 @@ async function renderProviders() {
     } catch (err) {
       if (id === testId()) setStatus(String(err), "err");
     } finally {
-      test.disabled = false;
+      enableAgain(test);
     }
   });
   test.style.flexShrink = "0";
@@ -173,7 +179,7 @@ async function renderProviders() {
   // The key stays in view: a long list would push it out.
   list.style.maxHeight = "230px";
   list.style.overflowY = "auto";
-  body.replaceChildren(list, row, paragraph(notes.join(" ")));
+  replaceKeepingFocus(body, list, row, paragraph(notes.join(" ")));
   if (chosen?.has_signup_page) {
     const open = () => invoke("open_provider_page", { id: chosen.id }).catch((err) => setStatus(String(err), "err"));
     const signUp = document.createElement("p");
@@ -210,7 +216,7 @@ function renderMicrophone() {
       } catch (err) {
         setStatus(String(err), "err");
       } finally {
-        record.disabled = false;
+        enableAgain(record);
       }
     },
     "btn btn-primary",
@@ -246,6 +252,7 @@ async function renderTry() {
   const toggle = prettyShortcut(hotkeys.toggle) || "the ● button in the overlay";
   const area = document.createElement("textarea");
   area.placeholder = `Click here, press ${toggle}, speak, then press ${toggle} again.`;
+  area.setAttribute("aria-label", "Try dictating here");
   area.style.minHeight = "120px";
   const discard = prettyShortcut(hotkeys.discard);
   const [file, phrase] =
@@ -284,6 +291,20 @@ async function useProvider() {
   await invoke("choose_provider", { provider, languages });
 }
 
+/** The button that was pressed may be gone, and the new title tells what comes next. */
+function goTo(newStep: number) {
+  step = newStep;
+  render();
+  byId("setup-title").focus();
+}
+
+/** The page behind setup is covered, so Tab must not reach it. */
+function setPageInert(inert: boolean) {
+  for (const el of document.querySelectorAll<HTMLElement>("body > header, body > nav, body > main, body > footer")) {
+    el.inert = inert;
+  }
+}
+
 async function next() {
   nextBtn.disabled = true;
   try {
@@ -296,10 +317,12 @@ async function next() {
     } else if (step === TITLES.length - 1) {
       return await close();
     }
-    step += 1;
-    render();
+    goTo(step + 1);
   } catch (err) {
     setStatus(String(err), "err");
+    // Disabling it took the focus away.
+    nextBtn.disabled = false;
+    if (!root.contains(document.activeElement)) nextBtn.focus();
   } finally {
     nextBtn.disabled = false;
   }
@@ -307,10 +330,14 @@ async function next() {
 
 async function close() {
   root.hidden = true;
+  setPageInert(false);
+  const back = opener instanceof HTMLElement && opener !== document.body ? opener : null;
+  (back ?? document.querySelector<HTMLElement>(".nav-tab.active"))?.focus();
   await invoke("update_behaviour", { patch: { setup_done: true } }).catch(console.error);
 }
 
 export async function openSetup() {
+  opener = document.activeElement;
   overview = await fetchOverview();
   const saved = await invoke<{ setup_done: boolean }>("get_config");
   firstRun = !saved.setup_done;
@@ -320,6 +347,7 @@ export async function openSetup() {
   provider = tested = "";
   step = 0;
   root.hidden = false;
+  setPageInert(true);
   render();
   const problem = firstRun && (await invoke<string | null>("get_config_problem"));
   if (problem) setStatus(problem, "err");
@@ -328,10 +356,7 @@ export async function openSetup() {
 
 export function initSetup() {
   nextBtn.addEventListener("click", () => void next());
-  backBtn.addEventListener("click", () => {
-    step -= 1;
-    render();
-  });
+  backBtn.addEventListener("click", () => goTo(step - 1));
   byId("btn-setup-skip").addEventListener("click", () => void close());
   listen<number>("audio://level", (e) => {
     if (level) level.style.width = `${e.payload}%`;
