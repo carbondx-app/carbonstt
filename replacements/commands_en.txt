@@ -1,0 +1,14 @@
+# Commands and corrections: spoken phrase => replacement
+# \n is a line break. These work anywhere in a dictation, so choose phrases you do not
+# otherwise say. "New line" would also match in "a new line was placed", so it is "next line" here.
+
+next line => \n
+new paragraph => \n\n
+insert colon => :
+insert comma => ,
+open bracket => (
+close bracket => )
+
+# Corrections
+millimetres => mm
+centimetres => cm

@@ -1,0 +1,108 @@
+# Push a `v*` tag to build and collect the files into a draft release.
+# Run it by hand to build the artifacts only.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run build
+      - run: cargo test --lib
+        working-directory: src-tauri
+      - run: ./scripts/pack-portable.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-portable
+          path: dist-portable/carbonstt-windows-portable.zip
+          if-no-files-found: error
+
+  # Optional: a failure here does not block the portable release.
+  installers:
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-installer
+            os: windows-latest
+            args: --bundles msi
+          - name: macos
+            os: macos-latest
+            target: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --bundles dmg --target universal-apple-darwin
+          - name: linux
+            os: ubuntu-22.04
+            args: --bundles deb,appimage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+            libayatana-appindicator3-dev libasound2-dev libdbus-1-dev patchelf
+      - run: npm ci
+      # The app embeds `dist/`, so the tests need it as well.
+      - run: npm run build
+      - run: cargo test --lib
+        working-directory: src-tauri
+      - run: npx tauri build ${{ matrix.args }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            src-tauri/target/**/release/bundle/**/*.msi
+            src-tauri/target/**/release/bundle/**/*.dmg
+            src-tauri/target/**/release/bundle/**/*.deb
+            src-tauri/target/**/release/bundle/**/*.AppImage
+          if-no-files-found: error
+
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows-portable, installers]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The notes are this version's part of the changelog.
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > notes.md
+          find artifacts -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --draft --notes-file notes.md

@@ -1,0 +1,138 @@
+id = "soniox"
+display_name = "Soniox"
+description = "60+ languages, also mixed in one dictation. Strong in smaller languages such as Lithuanian."
+docs_url = "https://docs.soniox.com/api-reference/stt/websocket-api"
+driver = "generic_ws"
+free_trial = "No free offer found"
+signup_url = "https://console.soniox.com/signup"
+suggest_order = 1
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+strong = ["lt"]
+note = "Strong is based on Soniox's own published error rates."
+source = "https://docs.soniox.com/stt/concepts/supported-languages"
+
+[audio]
+sample_rate = 16000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "binary"
+
+[connection]
+url = "{{endpoint}}"
+needs_ready = false
+confirms_flush = false
+keepalive_interval_secs = 25
+keepalive_frame = '{"type": "keepalive"}'
+
+[connection.headers]
+Authorization = "Bearer {{api_key}}"
+
+[vocabulary]
+supported = true
+max_terms = 500
+format = "json_array"
+
+[protocol.outgoing]
+on_open = '''
+{
+  "model": "{{model}}",
+  "audio_format": "pcm_s16le",
+  "sample_rate": 16000,
+  "num_channels": 1,
+  "language_hints": {{languages_json_array}},
+  "enable_language_identification": {{enable_lang_id}},
+  "enable_speaker_diarization": {{diarize}},
+  "context": {
+    "general": [
+      { "key": "domain", "value": "{{domain}}" }
+    ],
+    "text": "{{context_text}}",
+    "terms": {{vocabulary_json_array}}
+  }
+}
+'''
+flush = '{"type": "finalize"}'
+terminate = ""
+
+[protocol.incoming]
+mode = "soniox_tokens"
+error_path = "error_message"
+
+[[fields]]
+key = "api_key"
+label = "API Key"
+type = "secret"
+required = true
+help = "Sent in the WebSocket Authorization: Bearer header."
+
+[[fields]]
+key = "endpoint"
+label = "Regional Endpoint"
+type = "select"
+default = "wss://stt-rt.soniox.com/transcribe-websocket"
+options = [
+  { label = "Global / US", value = "wss://stt-rt.soniox.com/transcribe-websocket" },
+  { label = "EU (needs approval by Soniox)", value = "wss://stt-rt.eu.soniox.com/transcribe-websocket" }
+]
+help = "For EU, request access in the Soniox Console, then use an API key from an EU project."
+
+[[fields]]
+key = "model"
+label = "Model"
+type = "select"
+default = "stt-rt-v6"
+options = ["stt-rt-v6"]
+
+[[fields]]
+key = "languages"
+label = "Language Hints (leave empty for auto-detect)"
+type = "multi_select"
+default = []
+options = [
+  { label = "Lithuanian (lt)", value = "lt" },
+  { label = "English (en)", value = "en" },
+  { label = "German (de)", value = "de" },
+  { label = "French (fr)", value = "fr" },
+  { label = "Spanish (es)", value = "es" },
+  { label = "Polish (pl)", value = "pl" },
+  { label = "Latvian (lv)", value = "lv" },
+  { label = "Estonian (et)", value = "et" },
+  { label = "Russian (ru)", value = "ru" },
+  { label = "Ukrainian (uk)", value = "uk" },
+  { label = "Swedish (sv)", value = "sv" },
+  { label = "Norwegian (no)", value = "no" },
+  { label = "Danish (da)", value = "da" },
+  { label = "Dutch (nl)", value = "nl" },
+  { label = "Italian (it)", value = "it" },
+  { label = "Portuguese (pt)", value = "pt" }
+]
+
+[[fields]]
+key = "domain"
+label = "Domain Context"
+type = "text"
+default = ""
+placeholder = "e.g. Healthcare, Law, Software"
+
+[[fields]]
+key = "context_text"
+label = "Background Context (optional)"
+type = "textarea"
+default = ""
+placeholder = "e.g. Weekly meeting notes of a software team."
+
+[[fields]]
+key = "enable_lang_id"
+label = "Enable Automatic Language Identification & Code-Switching"
+type = "bool"
+default = true
+
+[[fields]]
+key = "diarize"
+label = "Speaker Diarization"
+type = "bool"
+default = false

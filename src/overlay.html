@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>carbonstt overlay</title>
+    <link rel="stylesheet" href="./theme.css" />
+    <link rel="stylesheet" href="./overlay-card.css" />
+    <style>
+      html, body {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="overlay-card" class="overlay-card" data-tauri-drag-region>
+      <div id="transcript" class="transcript-box" data-tauri-drag-region></div>
+
+      <div class="overlay-footer" data-tauri-drag-region>
+        <button id="btn-cancel" class="icon-btn" aria-label="Cancel and discard">✕</button>
+        <span id="status-pill" class="status-pill" data-tauri-drag-region>
+          <span class="dot"></span>
+          <span id="status-label">idle</span>
+        </span>
+        <div class="footer-actions">
+          <span id="level-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <button id="btn-settings" class="icon-btn" aria-label="Settings">⚙</button>
+          <button id="btn-copy" class="icon-btn" aria-label="Copy text" style="display:none;">⧉</button>
+          <button id="btn-record" class="icon-btn record" aria-label="Start dictation">●</button>
+          <button id="btn-commit" class="icon-btn commit" aria-label="Commit and paste" style="display:none;">✓</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./overlay.ts"></script>
+  </body>
+</html>

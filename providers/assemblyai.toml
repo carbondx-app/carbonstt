@@ -1,0 +1,151 @@
+id = "assemblyai"
+display_name = "AssemblyAI"
+description = "Fast English and European dictation with a medical mode."
+docs_url = "https://www.assemblyai.com/docs/streaming/select-the-speech-model"
+driver = "generic_ws"
+free_trial = "$50 credit, no card needed"
+signup_url = "https://www.assemblyai.com/dashboard/signup"
+suggest_order = 2
+highlight = "Has a medical mode"
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+complete = true
+source = "https://www.assemblyai.com/docs/faq/language-support-for-real-time-transcription.md"
+
+[audio]
+sample_rate = 16000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "binary"
+
+[connection]
+url = "{{endpoint}}"
+preflight_url = "https://{{endpoint_host}}/v3/token?expires_in_seconds=60"
+needs_ready = false
+confirms_flush = false
+
+[connection.headers]
+Authorization = "{{api_key}}"
+
+[connection.query_params]
+speech_model = { value = "{{speech_model}}" }
+encoding = { value = "pcm_s16le" }
+sample_rate = { value = "16000" }
+mode = { value = "{{mode}}" }
+max_turn_silence = { value = "{{max_turn_silence}}" }
+language_codes = { value = "{{languages_json_array}}", omit_if_empty = true }
+domain = { value = "medical-v1", when_bool = "medical_mode" }
+keyterms_prompt = { value = "{{vocabulary_json_array}}", omit_if_empty = true }
+prompt = { value = "{{prompt}}", omit_if_empty = true, max_len = 1750 }
+
+[vocabulary]
+supported = true
+max_terms = 100
+format = "json_array"
+
+[protocol.outgoing]
+flush = '{"type": "ForceEndpoint"}'
+terminate = '{"type": "Terminate"}'
+
+[protocol.incoming]
+mode = "json_events"
+event_type_path = "type"
+partial_mode = "replace"
+
+[protocol.incoming.events.partial]
+match_value = "Turn"
+condition_path = "end_of_turn"
+condition_equals = false
+text_path = "transcript"
+
+[protocol.incoming.events.final]
+match_value = "Turn"
+condition_path = "end_of_turn"
+condition_equals = true
+text_path = "utterance"
+fallback_text_path = "transcript"
+
+[protocol.incoming.events.status]
+match_value = "Begin"
+text_path = "configuration.model"
+prefix = "recording ("
+suffix = ")"
+
+[protocol.incoming.events.error]
+match_value = "Error"
+message_path = "error"
+
+[[fields]]
+key = "api_key"
+label = "API Key"
+type = "secret"
+required = true
+
+[[fields]]
+key = "endpoint"
+label = "Endpoint"
+type = "select"
+default = "wss://streaming.eu.assemblyai.com/v3/ws"
+options = [
+  { label = "EU (Frankfurt)", value = "wss://streaming.eu.assemblyai.com/v3/ws" },
+  { label = "US", value = "wss://streaming.us.assemblyai.com/v3/ws" },
+  { label = "Global (Nearest)", value = "wss://streaming.assemblyai.com/v3/ws" }
+]
+
+[[fields]]
+key = "speech_model"
+label = "Speech Model"
+type = "select"
+default = "assemblyai-stt-3-7-realtime"
+options = [
+  "assemblyai-stt-3-7-realtime",
+  "assemblyai-stt-3-7-realtime-agent"
+]
+retired = [
+  "universal-3-6-pro",
+  "universal-streaming-english",
+  "universal-streaming-multilingual",
+  "whisper-rt"
+]
+
+[[fields]]
+key = "languages"
+label = "Steerable Language Codes (blank = auto)"
+type = "multi_select"
+default = ["en"]
+options = [
+  "en", "es", "fr", "de", "it", "pt", "tr", "nl", "sv", "no", "da", "fi",
+  "hi", "vi", "ar", "he", "ja", "zh", "af", "ca", "et", "fa", "gl", "ko",
+  "mr", "nn", "ro", "ru", "ur", "xh", "yue", "zu"
+]
+
+[[fields]]
+key = "medical_mode"
+label = "Medical Mode (domain=medical-v1; EN/ES/DE/FR only)"
+type = "bool"
+default = false
+
+[[fields]]
+key = "mode"
+label = "Accuracy Mode"
+type = "select"
+default = "max_accuracy"
+options = ["max_accuracy", "balanced", "low_latency"]
+
+[[fields]]
+key = "prompt"
+label = "Context Prompt (max 1750 chars)"
+type = "textarea"
+default = ""
+placeholder = "e.g. Business emails with product names."
+
+[[fields]]
+key = "max_turn_silence"
+label = "End-of-turn Silence (ms)"
+type = "number"
+default = 3000
+min = 50
+max = 10000

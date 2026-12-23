@@ -1,0 +1,153 @@
+/* The overlay card, also used by the preview in Overlay Design. */
+.overlay-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 12px 8px 12px;
+  background: var(--overlay-bg);
+  border: 1px solid var(--copper-border);
+  border-radius: 12px;
+  user-select: none;
+  /* Invisible on the dark card; keeps light text readable when the card is see-through. */
+  text-shadow: 0 0 2px var(--outline), 0 0 4px var(--outline);
+  -webkit-app-region: drag;
+}
+.transcript-box {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: var(--transcript-size, 15px);
+  line-height: 1.45;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  padding-right: 4px;
+}
+.transcript-partial {
+  color: var(--copper);
+  opacity: 0.88;
+}
+.transcript-placeholder {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.transcript-message {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--status-warn);
+  font-size: 12.5px;
+}
+.transcript-message.error { color: var(--status-error); }
+/* Four small bars, about the size of a button. */
+#level-meter {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 4px;
+}
+#level-meter span {
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--copper);
+  opacity: 0.75;
+  transform: scaleY(0.2);
+  transition: transform 110ms ease-out;
+}
+/* One line: cancel, text, status and buttons. */
+.overlay-card.compact {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+}
+.compact .overlay-footer { display: contents; }
+.compact #btn-cancel { order: 0; }
+.compact .transcript-box {
+  order: 1;
+  min-width: 0;
+  max-height: 1.45em;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0;
+}
+.compact #status-pill { order: 2; flex-shrink: 0; max-width: 45%; }
+.compact .footer-actions { order: 3; flex-shrink: 0; }
+.compact .transcript-message { display: inline; margin-right: 6px; }
+.overlay-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+}
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  -webkit-app-region: no-drag;
+}
+.icon-btn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--carbon-border);
+  background: var(--control-bg);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  /* The overlay never takes keyboard focus, so a focus ring only ever gets stuck. */
+  outline: none;
+  -webkit-app-region: no-drag;
+}
+.icon-btn:hover { border-color: var(--copper-border); }
+.icon-btn.record { color: var(--status-recording); }
+.icon-btn.commit {
+  background: var(--commit-bg);
+  text-shadow: none;
+  color: var(--text-on-copper);
+  border-color: transparent;
+  font-weight: 700;
+}
+#status-pill {
+  min-width: 0;
+  background: var(--control-bg);
+  color: var(--text-primary);
+  padding: 1px 10px;
+}
+#status-pill .dot {
+  flex-shrink: 0;
+  background: var(--status-idle);
+}
+#status-pill.warn { color: var(--status-warn); }
+#status-pill.recording .dot { background: var(--status-recording); }
+#status-pill.error { color: var(--status-error); }
+#status-pill.error .dot { background: var(--status-error); }
+#status-pill.warn .dot { background: var(--status-warn); }
+#status-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The dot alone, with the time if it is shown. */
+#status-pill.brief {
+  padding: 0 4px;
+  border-color: transparent;
+  background: none;
+}
+#status-pill.brief .dot { width: 10px; height: 10px; }
+#status-pill.brief #status-label:empty { display: none; }
+#status-pill.brief.recording .dot { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse {
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #status-pill.brief.recording .dot { animation: none; }
+}

@@ -1,0 +1,96 @@
+id = "gemini_live"
+display_name = "Google Gemini Transcribe Live"
+description = "88 languages, with exact or automatically tidied text. Google's API terms do not allow use in clinical practice."
+docs_url = "https://aistudio.google.com/docs/live-api/live-transcribe"
+driver = "generic_ws"
+free_trial = "Free tier with rate limits"
+signup_url = "https://aistudio.google.com/apikey"
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+note = "Google's API terms do not allow use in clinical practice."
+source = "https://aistudio.google.com/docs/live-api/live-transcribe"
+
+[audio]
+sample_rate = 16000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "json_base64"
+audio_frame_template = '{"realtimeInput": {"audio": {"data": "{{audio_b64}}", "mimeType": "audio/pcm;rate=16000"}}}'
+
+[connection]
+url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key={{api_key}}"
+needs_ready = true
+confirms_flush = false
+
+[vocabulary]
+supported = true
+max_terms = 1000
+format = "json_array"
+
+[protocol.outgoing]
+on_open = '''
+{
+  "setup": {
+    "model": "{{model}}",
+    "generationConfig": {
+      "responseModalities": ["TEXT"]
+    },
+    "inputAudioTranscription": {
+      "mode": "{{transcription_mode}}",
+      "languageCodes": {{languages_json_array}},
+      "customVocabulary": {{vocabulary_json_array}}
+    }
+  }
+}
+'''
+flush = '{"realtimeInput": {"audioStreamEnd": true}}'
+
+[protocol.incoming]
+mode = "gemini_bidi"
+error_path = "error.message"
+
+[[fields]]
+key = "api_key"
+label = "Google AI Studio API Key"
+type = "secret"
+required = true
+
+[[fields]]
+key = "model"
+label = "Model"
+type = "select"
+default = "models/gemini-transcribe-live-1"
+options = [
+  { label = "Gemini Transcribe Live 1 (GA)", value = "models/gemini-transcribe-live-1" }
+]
+retired = ["models/gemini-3.5-transcribe-live"]
+
+[[fields]]
+key = "transcription_mode"
+label = "Transcription Mode"
+type = "select"
+default = "SMART"
+options = [
+  { label = "SMART (removes fillers & resolves self-corrections)", value = "SMART" },
+  { label = "VERBATIM (exact spoken words)", value = "VERBATIM" }
+]
+
+[[fields]]
+key = "languages"
+label = "BCP-47 Language Hints (blank = auto across 88 languages)"
+type = "multi_select"
+default = []
+options = [
+  { label = "English (en-US)", value = "en-US" },
+  { label = "English UK (en-GB)", value = "en-GB" },
+  { label = "Lithuanian (lt-LT)", value = "lt-LT" },
+  { label = "German (de-DE)", value = "de-DE" },
+  { label = "French (fr-FR)", value = "fr-FR" },
+  { label = "Spanish (es-ES)", value = "es-ES" },
+  { label = "Polish (pl-PL)", value = "pl-PL" },
+  { label = "Dutch (nl-NL)", value = "nl-NL" },
+  { label = "Swedish (sv-SE)", value = "sv-SE" }
+]

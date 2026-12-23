@@ -1,0 +1,27 @@
+# Šablonai: pasakykite pradžios žodį ir pavadinimą, pvz., „šablonas naujas laiškas“.
+# Pavadinimas rašomas laužtiniuose skliaustuose, tekstas tęsiasi iki kito skliausto.
+# Tai pavyzdžiai. Pakeiskite juos savais.
+# Šio failo pradžios žodžiai, atskirti kableliais.
+
+start words: šablonas, šabloną
+
+[naujas laiškas]
+Laba diena,
+
+dėkoju už Jūsų laišką.
+
+Pagarbiai
+
+[susitikimo užrašai]
+Data:
+Dalyvavo:
+
+Temos:
+
+Sprendimai:
+
+Tolesni veiksmai:
+
+[nesu biure]
+Dėkoju už laišką. Šiuo metu nesu biure, atsakysiu, kai grįšiu.
+Skubiais klausimais kreipkitės į mano kolegas.

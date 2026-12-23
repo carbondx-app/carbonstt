@@ -1,0 +1,17 @@
+# Komandos ir pataisymai: sakoma frazė => tekstas
+# \n reiškia naują eilutę. Kiekvieną žodžio formą (galūnę) rašykite atskirai.
+
+nauja eilutė => \n
+naują eilutę => \n
+nauja pastraipa => \n\n
+naują pastraipą => \n\n
+rašyk dvitaškį => :
+rašyk kablelį => ,
+atidaryk skliaustus => (
+uždaryk skliaustus => )
+
+# Pataisymai
+milimetrai => mm
+milimetrų => mm
+centimetrai => cm
+centimetrų => cm

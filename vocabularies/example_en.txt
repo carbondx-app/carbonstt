@@ -1,0 +1,6 @@
+# Example vocabulary. Replace the terms with names and words that are often misheard.
+# One term or short phrase per line. Blank lines and # comments are ignored.
+
+carbonstt
+Northwind project
+quarterly roadmap

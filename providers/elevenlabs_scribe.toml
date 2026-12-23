@@ -1,0 +1,117 @@
+id = "elevenlabs_scribe"
+display_name = "ElevenLabs Scribe"
+description = "Low-latency Scribe v3 with 90+ languages."
+docs_url = "https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime"
+driver = "generic_ws"
+free_trial = "2.5 realtime hours on the free plan"
+signup_url = "https://elevenlabs.io/app/sign-up"
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+source = "https://elevenlabs.io/docs/overview/capabilities/speech-to-text.md"
+
+[audio]
+sample_rate = 16000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "json_base64"
+audio_frame_template = '{"message_type": "input_audio_chunk", "audio_base_64": "{{audio_b64}}", "commit": false, "sample_rate": 16000}'
+
+[connection]
+url = "wss://api.elevenlabs.io/v1/speech-to-text/realtime"
+needs_ready = false
+confirms_flush = false
+
+[connection.headers]
+xi-api-key = "{{api_key}}"
+
+[connection.query_params]
+model_id = { value = "{{model_id}}" }
+audio_format = { value = "pcm_16000" }
+language_code = { value = "{{language_code}}", omit_if_empty = true }
+commit_strategy = { value = "{{commit_strategy}}" }
+include_language_detection = { value = "true", when_bool = "detect_language" }
+
+[vocabulary]
+supported = true
+max_terms = 200
+format = "json_array"
+
+[protocol.outgoing]
+on_open_if_vocab = '{"message_type": "update_keyterms", "keyterms": {{vocabulary_json_array}}}'
+flush = '{"message_type": "input_audio_chunk", "audio_base_64": "", "commit": true, "sample_rate": 16000}'
+
+[protocol.incoming]
+mode = "json_events"
+event_type_path = "message_type"
+partial_mode = "replace"
+
+[protocol.incoming.events.status]
+match_value = "session_started"
+static_text = "recording (ElevenLabs Scribe)"
+
+[protocol.incoming.events.partial]
+match_value = "partial_transcript"
+text_path = "text"
+
+[protocol.incoming.events.final]
+match_value = "committed_transcript"
+text_path = "text"
+
+[protocol.incoming.events.error]
+match_value = "error"
+message_path = "error"
+fallback_message_path = "message"
+
+[[fields]]
+key = "api_key"
+label = "ElevenLabs API Key"
+type = "secret"
+required = true
+
+[[fields]]
+key = "model_id"
+label = "Model"
+type = "select"
+default = "scribe_v3_live"
+options = [
+  { label = "Scribe v3 Live", value = "scribe_v3_live" }
+]
+retired = ["scribe_v2_realtime"]
+
+[[fields]]
+key = "language_code"
+label = "Language (blank = auto-detect)"
+type = "select"
+default = ""
+options = [
+  { label = "Auto-detect", value = "" },
+  { label = "English (en)", value = "en" },
+  { label = "Lithuanian (lt)", value = "lt" },
+  { label = "German (de)", value = "de" },
+  { label = "French (fr)", value = "fr" },
+  { label = "Spanish (es)", value = "es" },
+  { label = "Polish (pl)", value = "pl" },
+  { label = "Dutch (nl)", value = "nl" },
+  { label = "Swedish (sv)", value = "sv" },
+  { label = "Italian (it)", value = "it" },
+  { label = "Portuguese (pt)", value = "pt" }
+]
+
+[[fields]]
+key = "commit_strategy"
+label = "Commit Strategy"
+type = "select"
+default = "vad"
+options = [
+  { label = "Automatic VAD", value = "vad" },
+  { label = "Manual (on flush/stop)", value = "manual" }
+]
+
+[[fields]]
+key = "detect_language"
+label = "Include Language Detection"
+type = "bool"
+default = false

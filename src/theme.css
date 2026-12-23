@@ -1,0 +1,246 @@
+/* Layered so that each page's own styles win even though the build links this file after them. */
+@layer theme {
+:root {
+  /* Core Carbon Surfaces (matched to carbondx) */
+  --carbon-bg: #0E1013;
+  --carbon-panel: #15181D;
+  --carbon-elevated: #252A33;
+  --carbon-hover: #2E3440;
+  --carbon-border: #2C323D;
+  --overlay-bg: rgba(14, 16, 19, 0.86);
+  /* Overlay buttons; overlay.ts makes them follow the overlay opacity. */
+  --control-bg: rgba(37, 42, 51, 1);
+  --commit-bg: rgba(240, 164, 104, 1);
+  --outline: #0E1013;
+
+  /* Brand Accent: Warm Copper-Orange + Crisp White */
+  --copper: #F0A468;
+  --copper-hover: #F5B582;
+  --copper-muted-bg: rgba(240, 164, 104, 0.14);
+  --copper-border: rgba(240, 164, 104, 0.65);
+
+  /* Status Semantics */
+  --status-live: #D9C2A7;
+  --status-live-bg: rgba(217, 194, 167, 0.09);
+  --status-live-border: rgba(217, 194, 167, 0.28);
+  --status-recording: #F87171;
+  --status-warn: #FBBF24;
+  --status-error: #F87171;
+  --status-idle: #6B7280;
+
+  /* Typography */
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --text-muted: #8A919E;
+  --text-on-copper: #0E1013;
+
+  /* Menus and drop-down lists: neutral greys, like Chrome's dark menus */
+  --menu-bg: #1F1F1F;
+  --menu-hover: #363635;
+  --menu-border: #4E4E4E;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239CA3AF' stroke-width='1.5'/%3E%3C/svg%3E");
+  --font-sans: "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: var(--carbon-bg);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Brand wordmark: plain text, white "carbon" + copper-orange "stt" */
+.brand-mark {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: baseline;
+  user-select: none;
+}
+.brand-mark .brand-carbon {
+  color: var(--text-primary);
+}
+.brand-mark .brand-stt {
+  color: var(--copper);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px; /* As in the form controls, so both are equally high. */
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+.btn:active { transform: translateY(1px); }
+
+.btn-primary {
+  background: var(--copper);
+  color: var(--text-on-copper);
+  border-color: var(--copper);
+  font-weight: 600;
+}
+.btn-primary:hover { background: var(--copper-hover); }
+
+.btn-secondary {
+  background: var(--carbon-elevated);
+  color: var(--text-primary);
+  border-color: var(--carbon-border);
+}
+.btn-secondary:hover {
+  background: var(--carbon-hover);
+  border-color: rgba(240, 164, 104, 0.35);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+}
+
+/* Status Pill ("Matched" style) */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--carbon-border);
+  background: var(--carbon-elevated);
+  color: var(--text-secondary);
+}
+.status-pill.live {
+  background: var(--status-live-bg);
+  border-color: var(--status-live-border);
+  color: var(--status-live);
+}
+.status-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Form Controls */
+input[type="text"],
+input[type="password"],
+input[type="number"],
+select,
+textarea {
+  width: 100%;
+  background: var(--carbon-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--carbon-border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+input[type="text"],
+input[type="password"],
+input[type="number"],
+select { line-height: 18px; }
+input, select, textarea { color-scheme: dark; }
+/* WebKitGTK ignores the colours of natively drawn selects. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+/* Our own list instead of the system's, whose highlight is a bright silver. Others keep the native list. */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { align-items: center; white-space: nowrap; overflow: hidden; cursor: pointer; }
+  select::picker-icon { display: none; }
+  ::picker(select) {
+    margin: 3px 0;
+    padding: 4px;
+    border: 1px solid var(--menu-border);
+    border-radius: var(--radius-md);
+    background: var(--menu-bg);
+    color: var(--text-primary);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  option { min-height: 0; padding: 6px 8px; border-radius: var(--radius-sm); }
+  option::checkmark { display: none; }
+  option:checked { color: var(--copper); }
+  option:hover, option:focus { background: var(--menu-hover); outline: none; }
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--copper);
+  box-shadow: 0 0 0 2px rgba(240, 164, 104, 0.16);
+}
+textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+
+button:focus-visible {
+  outline: 1px solid var(--copper-border);
+  outline-offset: 1px;
+}
+
+/* Tooltip (tooltip.ts) */
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: calc(100vw - 12px);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--carbon-border);
+  background: var(--carbon-panel);
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.tooltip.visible {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--carbon-elevated);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: #3A4250; }
+}

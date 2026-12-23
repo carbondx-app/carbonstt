@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="en" spellcheck="false">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>carbonstt — Settings</title>
+    <link rel="stylesheet" href="./theme.css" />
+    <style>
+      body {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        background: var(--carbon-panel);
+        border-bottom: 1px solid var(--carbon-border);
+      }
+      .topbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .topbar-brand .brand-mark { font-size: 20px; }
+      .topbar-tagline {
+        font-size: 11px;
+        color: var(--text-secondary);
+        border-left: 1px solid var(--carbon-border);
+        padding-left: 12px;
+      }
+      .nav-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 10px 20px;
+        background: var(--carbon-bg);
+        border-bottom: 1px solid var(--carbon-border);
+      }
+      .nav-tab {
+        padding: 7px 11px;
+        border-radius: var(--radius-md);
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-secondary);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .nav-tab:hover {
+        background: var(--carbon-panel);
+        color: var(--text-primary);
+      }
+      .nav-tab.active {
+        background: var(--copper-muted-bg);
+        border-color: var(--copper-border);
+        color: var(--copper);
+      }
+      .main-content {
+        flex: 1;
+        overflow: hidden;
+        padding: 18px 20px;
+      }
+      .tab-panel {
+        display: none;
+        height: 100%;
+        overflow-y: auto;
+      }
+      .tab-panel.active { display: block; }
+      .split-layout {
+        display: grid;
+        grid-template-columns: 230px 1fr;
+        gap: 16px;
+        height: 100%;
+      }
+      .sidebar-list {
+        background: var(--carbon-panel);
+        border: 1px solid var(--carbon-border);
+        border-radius: var(--radius-lg);
+        padding: 8px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .provider-card {
+        text-align: left;
+        width: 100%;
+        flex-shrink: 0;
+        padding: 7px 10px;
+        border-radius: var(--radius-md);
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-primary);
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .provider-card:hover { background: var(--carbon-elevated); }
+      .provider-card.selected {
+        background: var(--copper-muted-bg);
+        border-color: var(--copper-border);
+      }
+      .provider-card-title { flex: 1; font-weight: 600; font-size: 13px; }
+      .provider-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .provider-card .status-pill { padding: 0 8px; }
+      #btn-compare-providers { flex-shrink: 0; padding: 4px 8px; font-size: 12px; }
+      #btn-provider-folder, #btn-reload-providers { flex-shrink: 0; }
+      .unsaved-row { flex: 1; display: flex; align-items: center; gap: 8px; }
+      .unsaved-row span { flex: 1; color: var(--status-warn); }
+      .provider-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .vocab-badge { white-space: nowrap; }
+      .provider-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .provider-actions .btn:disabled { opacity: 0.55; cursor: default; }
+      .field-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+      .field-check input { accent-color: var(--copper); }
+      .field-help { margin-top: 4px; font-size: 11.5px; color: var(--text-muted); }
+      .secret-row { display: flex; gap: 8px; }
+      .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip {
+        padding: 4px 10px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--carbon-border);
+        background: var(--carbon-elevated);
+        color: var(--text-secondary);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .chip.on {
+        background: var(--copper-muted-bg);
+        border-color: var(--copper-border);
+        color: var(--copper);
+      }
+      .mic-row { display: flex; gap: 8px; }
+      .mic-meter {
+        height: 12px;
+        margin-bottom: 8px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--carbon-border);
+        background: var(--carbon-bg);
+        overflow: hidden;
+      }
+      .mic-meter-fill {
+        width: 0;
+        height: 100%;
+        background: var(--copper);
+        transition: width 50ms linear;
+      }
+      #btn-mic-test:disabled, #btn-mic-play:disabled { opacity: 0.55; cursor: default; }
+      .behaviour-check { margin-bottom: 8px; }
+      .hotkey-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+      .hotkey-row span { width: 220px; }
+      .hotkey-row .btn { min-width: 180px; font-family: var(--font-mono); }
+      .hotkey-row .btn.capturing { border-color: var(--copper); color: var(--copper); }
+      #tab-hotkeys .panel-card { min-height: min-content; }
+      .panel-card {
+        background: var(--carbon-panel);
+        border: 1px solid var(--carbon-border);
+        border-radius: var(--radius-lg);
+        padding: 16px 18px;
+        overflow-y: auto;
+      }
+      .field-group { margin-bottom: 14px; }
+      .field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-bottom: 5px;
+      }
+      .footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 12px 20px;
+        background: var(--carbon-panel);
+        border-top: 1px solid var(--carbon-border);
+      }
+      .vocab-sidebar-actions {
+        display: flex;
+        gap: 6px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--carbon-border);
+      }
+      .vocab-sidebar-actions .btn {
+        flex: 1;
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      .vocab-new-form {
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px;
+        border-radius: var(--radius-md);
+        background: var(--carbon-bg);
+        border: 1px solid var(--carbon-border);
+      }
+      .vocab-new-form.open { display: flex; }
+      .vocab-list-scroll {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .vocab-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: var(--radius-md);
+        border: 1px solid transparent;
+        cursor: pointer;
+      }
+      .vocab-item:hover { background: var(--carbon-elevated); }
+      .vocab-item.selected {
+        background: var(--copper-muted-bg);
+        border-color: var(--copper-border);
+      }
+      .vocab-item input[type="checkbox"] {
+        accent-color: var(--copper);
+        width: 15px;
+        height: 15px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .vocab-item-info {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .vocab-item-info span { display: block; }
+      .vocab-item-name {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .vocab-item-count {
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+      .vocab-editor-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        height: 100%;
+      }
+      .vocab-editor-panel > * { flex-shrink: 0; }
+      .vocab-editor-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .vocab-editor-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .vocab-textarea {
+        flex: 1 0 120px;
+        min-height: 120px;
+        resize: none;
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        line-height: 1.5;
+      }
+      .status-pill.warn {
+        background: rgba(251, 191, 36, 0.14);
+        border-color: rgba(251, 191, 36, 0.55);
+        color: var(--status-warn);
+      }
+      .btn-danger-confirm {
+        background: rgba(248, 113, 113, 0.18);
+        border-color: rgba(248, 113, 113, 0.65);
+        color: var(--status-error);
+      }
+      /* The heading and its save message stay in view; only the part below scrolls. */
+      .panel-fixed {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 0;
+        overflow: hidden;
+      }
+      .panel-head {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 46px;
+        padding: 8px 18px;
+        border-bottom: 1px solid var(--carbon-border);
+      }
+      .panel-head h2 { flex: 1; font-size: 16px; }
+      .panel-head .btn { padding: 4px 10px; font-size: 12px; }
+      .panel-scroll { flex: 1; min-height: 0; padding: 14px 18px 16px; overflow-y: auto; }
+      .panel-scroll h3 { margin: 20px 0 10px; }
+      .panel-scroll > h3:first-child { margin-top: 0; }
+      .card-stack { display: flex; flex-direction: column; gap: 12px; }
+      .card-stack .panel-card { flex-shrink: 0; }
+      .card-stack h3 { margin: 0 0 10px; }
+      .card-stack .panel-card > :last-child { margin-bottom: 0; }
+      .card-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      /* Behaviour has no heading to hold its save message. */
+      #behaviour-status { display: none; margin-right: auto; }
+      body:has(#tab-behaviour.active) #behaviour-status { display: inline; }
+      details > summary { margin: 20px 0 8px; font-weight: 600; cursor: pointer; }
+      .topbar-pills { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .pill-select {
+        width: auto;
+        max-width: 220px;
+        flex-shrink: 0;
+        gap: 0;
+        padding: 3px 24px 3px 10px;
+        border-radius: var(--radius-pill);
+        font-size: 11px;
+        line-height: normal;
+        cursor: pointer;
+      }
+      /* .status-pill resets the arrow that every select has. */
+      .pill-select.status-pill { background: var(--select-arrow) no-repeat right 9px center var(--carbon-elevated); }
+      .pill-select.status-pill.live {
+        padding-left: 23px;
+        background:
+          var(--select-arrow) no-repeat right 9px center,
+          radial-gradient(circle, currentColor 3px, transparent 3.5px) no-repeat 9px center / 8px 8px,
+          var(--status-live-bg);
+      }
+      .pill-select:hover { border-color: var(--copper-border); }
+      .pill-select::before { content: attr(data-label); white-space: pre; }
+      .link-button {
+        border: 0;
+        background: none;
+        color: var(--copper);
+        font: inherit;
+        cursor: pointer;
+      }
+      .link-button:hover { text-decoration: underline; }
+      .number-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .number-row input { width: 100px; }
+      .confirm-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+        color: var(--status-error);
+      }
+      .history-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        height: 100%;
+        overflow: hidden;
+      }
+      .history-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .history-toolbar input[type="text"] {
+        flex: 1;
+        min-width: 180px;
+      }
+      .history-list {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-right: 4px;
+      }
+      .history-entry {
+        background: var(--carbon-bg);
+        border: 1px solid var(--carbon-border);
+        border-radius: var(--radius-md);
+        padding: 10px 12px;
+        cursor: pointer;
+        transition: border-color 120ms ease;
+      }
+      .history-entry:hover {
+        border-color: rgba(240, 164, 104, 0.45);
+      }
+      .history-entry.copied { animation: copied-blink 450ms ease-out; }
+      @keyframes copied-blink {
+        30% { border-color: var(--copper); background: var(--copper-muted-bg); }
+      }
+      .history-entry-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .history-entry-time {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+      .history-entry-text {
+        font-size: 13px;
+        color: var(--text-primary);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      [hidden] { display: none !important; }
+      .repl-result {
+        min-height: 34px;
+        max-height: 110px;
+        overflow: auto;
+        padding: 7px 10px;
+        border-radius: var(--radius-sm);
+        background: var(--carbon-bg);
+        color: var(--text-secondary);
+        font: inherit;
+        white-space: pre-wrap;
+      }
+      #repl-problems:empty { display: none; }
+      #repl-problems { white-space: pre-wrap; max-height: 60px; overflow: auto; }
+      .row-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        padding: 7px 10px;
+        border: 1px solid var(--carbon-border);
+        border-radius: var(--radius-md);
+        background: var(--carbon-bg);
+      }
+      .row-item.active { border-color: var(--copper-border); }
+      .row-item .grow { flex: 1; min-width: 0; }
+      .row-item .sub { font-size: 11.5px; color: var(--text-secondary); }
+      .row-item .btn { padding: 3px 9px; font-size: 12px; }
+      .row-item select { flex-shrink: 0; width: 84px; }
+      .row-item .btn:disabled { opacity: 0.4; cursor: default; }
+      .profile-new { display: flex; gap: 8px; margin-top: 10px; }
+      .profile-new .btn { flex-shrink: 0; }
+      .support-scroll { overflow-x: auto; }
+      .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+      .data-table th, .data-table td {
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--carbon-border);
+        text-align: left;
+        white-space: nowrap;
+      }
+      .data-table th { color: var(--text-secondary); font-weight: 500; }
+      .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+      .level-strong { color: var(--copper); font-weight: 600; }
+      .level-unconfirmed, .level-limited { color: var(--text-secondary); }
+      .level-unsupported { color: var(--text-muted); }
+      .stat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+      .stat-tile { padding: 12px; border: 1px solid var(--carbon-border); border-radius: var(--radius-md); background: var(--carbon-bg); }
+      .stat-tile strong { display: block; font-size: 20px; }
+      .stat-tile span { font-size: 11.5px; color: var(--text-secondary); }
+      .look-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
+      .look-row label { display: flex; align-items: center; gap: 6px; }
+      .look-row input[type="number"] { width: 64px; }
+      .look-row input[type="color"] { width: 34px; height: 26px; padding: 2px; border: 1px solid var(--carbon-border); border-radius: var(--radius-sm); background: var(--carbon-bg); cursor: pointer; }
+      /* Half light, half dark, to judge a see-through overlay. */
+      .preview-stage { margin-bottom: 12px; padding: 16px; border-radius: var(--radius-md); background: linear-gradient(100deg, #E9ECF0 50%, #3A4250 50%); }
+      #overlay-preview { display: block; max-width: 720px; margin: 0 auto; }
+      .theme-chip { display: inline-flex; align-items: center; gap: 7px; }
+      .theme-chip::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--swatch-accent); background: var(--swatch); }
+      .rule-picker { margin-top: 8px; max-height: 230px; overflow-y: auto; }
+      .rule-picker button { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+      .rule-picker button:hover { border-color: var(--copper-border); }
+      .rule-picker .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .term-menu {
+        position: fixed;
+        z-index: 40;
+        width: 270px;
+        padding: 12px;
+        border: 1px solid var(--copper-border);
+        border-radius: var(--radius-md);
+        background: var(--carbon-panel);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      }
+      .setup {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: var(--carbon-bg);
+      }
+      .setup-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        max-width: 620px;
+        max-height: 100%;
+        padding: 22px;
+        border: 1px solid var(--carbon-border);
+        border-radius: var(--radius-lg);
+        background: var(--carbon-panel);
+      }
+      .setup-head { display: flex; align-items: baseline; justify-content: space-between; }
+      .setup-body { overflow-y: auto; min-height: 220px; }
+      .setup-body p { margin-bottom: 10px; color: var(--text-secondary); }
+      .setup-actions { display: flex; align-items: center; gap: 8px; }
+      .setup-choice { width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .setup-choice.on { border-color: var(--copper); background: var(--copper-muted-bg); }
+      .inline-status {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .inline-status.ok { color: var(--status-live); }
+      .inline-status.err { color: var(--status-error); }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark">
+          <span class="brand-carbon">carbon</span><span class="brand-stt">stt</span>
+        </span>
+        <span class="topbar-tagline">built for speed and clarity <span id="app-version"></span></span>
+      </div>
+      <div class="topbar-pills">
+        <span id="topbar-status" class="inline-status" role="status"></span>
+        <select id="active-profile-pill" class="status-pill pill-select" data-label="Profile: " aria-label="Active profile" hidden></select>
+        <select id="active-provider-pill" class="status-pill live pill-select" data-label="Provider: " aria-label="Active provider"></select>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" aria-label="Settings">
+      <button class="nav-tab active" data-tab="providers">Providers</button>
+      <button class="nav-tab" data-tab="vocabulary">Vocabulary</button>
+      <button class="nav-tab" data-tab="replacements">Templates</button>
+      <button class="nav-tab" data-tab="profiles">Profiles</button>
+      <button class="nav-tab" data-tab="microphone">Microphone</button>
+      <button class="nav-tab" data-tab="hotkeys">Hotkeys</button>
+      <button class="nav-tab" data-tab="behaviour">Behaviour</button>
+      <button class="nav-tab" data-tab="history">History</button>
+      <button class="nav-tab" data-tab="statistics">Statistics</button>
+    </nav>
+
+    <main class="main-content">
+      <section id="tab-providers" class="tab-panel active">
+        <div class="split-layout">
+          <aside class="sidebar-list">
+            <div id="provider-list" class="vocab-list-scroll"></div>
+            <button id="btn-reload-providers" class="btn btn-secondary" data-tooltip="Read the provider files again after changing them">Reload Providers</button>
+            <button id="btn-provider-folder" class="btn btn-secondary">Open Providers Folder</button>
+            <button id="btn-compare-providers" class="btn btn-ghost" data-tooltip="Opens Soniox Compare in your browser: speak once, see several providers side by side. Your voice goes to all of them, so use invented text only.">Compare Providers Live ↗</button>
+          </aside>
+          <div id="provider-detail" class="panel-card">
+            <p style="color: var(--text-secondary);">Loading providers from TOML manifests...</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-vocabulary" class="tab-panel">
+        <div class="split-layout">
+          <aside class="sidebar-list">
+            <div class="vocab-sidebar-actions">
+              <button id="btn-vocab-new" class="btn btn-secondary">+ New</button>
+              <button id="btn-vocab-import" class="btn btn-secondary">Import</button>
+              <button id="btn-vocab-folder" class="btn btn-ghost" data-tooltip="Open Vocabularies Folder">Folder</button>
+              <input id="vocab-import-input" type="file" accept=".txt,.md,text/plain" style="display:none;" />
+            </div>
+
+            <div id="vocab-new-form" class="vocab-new-form">
+              <input id="vocab-new-name" type="text" placeholder="e.g. cardiology_en" aria-label="Name of the new file" />
+              <div style="display:flex; gap:6px;">
+                <button id="btn-vocab-create-confirm" class="btn btn-primary" style="flex:1; padding:5px 8px; font-size:12px;">Create</button>
+                <button id="btn-vocab-create-cancel" class="btn btn-secondary" style="padding:5px 8px; font-size:12px;">Cancel</button>
+              </div>
+            </div>
+
+            <div id="vocab-file-list" class="vocab-list-scroll"></div>
+          </aside>
+
+          <div class="panel-card vocab-editor-panel">
+            <div class="vocab-editor-header">
+              <div>
+                <h3 id="vocab-editor-title" style="font-size:15px;">Select a vocabulary file</h3>
+                <span id="vocab-editor-count" style="font-size:11.5px; color:var(--text-secondary);"></span>
+              </div>
+              <span id="vocab-cap-pill" class="status-pill">0 terms</span>
+            </div>
+
+            <div class="vocab-editor-toolbar">
+              <button id="btn-vocab-save" class="btn btn-primary" disabled>Save File</button>
+              <button id="btn-vocab-open" class="btn btn-secondary" data-tooltip="Open in the default text editor" disabled>Open in Editor</button>
+              <button id="btn-vocab-export" class="btn btn-secondary" disabled>Export</button>
+              <button id="btn-vocab-delete" class="btn btn-secondary" disabled>Delete</button>
+              <span id="vocab-status" class="inline-status"></span>
+            </div>
+
+            <textarea
+              id="vocab-editor"
+              aria-label="Vocabulary terms"
+              class="vocab-textarea"
+              placeholder="One term or short phrase per line. Blank lines and # comments are ignored."
+              disabled
+            ></textarea>
+
+            <p style="font-size:11.5px; color:var(--text-muted);">
+              One term or short phrase per line. Blank lines and <code>#</code> comments are ignored. Press <code>Ctrl+S</code> to save.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-replacements" class="tab-panel">
+        <div class="split-layout">
+          <aside class="sidebar-list">
+            <div class="vocab-sidebar-actions">
+              <button id="btn-repl-new" class="btn btn-secondary">+ New</button>
+              <button id="btn-repl-folder" class="btn btn-ghost" data-tooltip="Open Templates Folder">Folder</button>
+            </div>
+            <div id="repl-new-form" class="vocab-new-form">
+              <input id="repl-new-name" type="text" placeholder="e.g. my_templates" aria-label="Name of the new file" />
+              <div style="display:flex; gap:6px;">
+                <button id="btn-repl-create" class="btn btn-primary" style="flex:1; padding:5px 8px; font-size:12px;">Create</button>
+                <button id="btn-repl-create-cancel" class="btn btn-secondary" style="padding:5px 8px; font-size:12px;">Cancel</button>
+              </div>
+            </div>
+            <div id="repl-file-list" class="vocab-list-scroll"></div>
+          </aside>
+          <div class="panel-card vocab-editor-panel">
+            <div class="vocab-editor-toolbar">
+              <h3 id="repl-title" style="font-size:15px; flex:1;">Select a file</h3>
+              <span id="repl-status" class="inline-status" data-setting-status></span>
+              <span id="repl-active" class="status-pill" hidden></span>
+              <button id="btn-repl-open" class="btn btn-secondary" data-tooltip="Open in the default text editor" disabled>Open in Editor</button>
+              <button id="btn-repl-delete" class="btn btn-secondary" disabled>Delete</button>
+              <button id="btn-repl-save" class="btn btn-primary" disabled>Save File</button>
+            </div>
+            <textarea id="repl-editor" class="vocab-textarea" aria-label="Templates and commands" disabled
+              placeholder="[new email]&#10;Thank you for your email.&#10;&#10;spoken phrase => replacement"></textarea>
+            <div id="repl-problems" class="inline-status err" role="status"></div>
+            <div id="template-words-row" class="number-row" style="margin:0;">
+              <label for="template-words">Say before a template name in this file</label>
+              <input id="template-words" type="text" style="width:260px;" data-tooltip="Separate several with commas. Leave blank to use the words shown." />
+            </div>
+            <label class="field-check"><input type="checkbox" data-setting="template_auto_commit" />Insert automatically after a template phrase</label>
+            <label class="field-check" style="margin-left:22px;"><input type="checkbox" data-setting="template_commit_after_text" />Also when I dictated other text before it</label>
+            <div class="mic-row">
+              <input id="repl-sample" type="text" placeholder="Try it: template new email" aria-label="Sentence to try" />
+            </div>
+            <pre id="repl-result" class="repl-result" hidden></pre>
+            <p id="repl-typing-note" class="field-help" style="display:none; margin:0;">Text is typed, not pasted, so each line break presses Enter. That can submit a form.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-profiles" class="tab-panel">
+        <div class="panel-card panel-fixed">
+          <div class="panel-head">
+            <h2>Profiles</h2>
+            <span id="profile-status" class="inline-status" role="status"></span>
+          </div>
+          <div class="panel-scroll">
+          <p class="field-help" style="margin:0 0 10px;">
+            A profile remembers provider, language, vocabularies and templates. Changes you make in the other tabs belong to the active profile.
+            Switch here, from the tray or overlay menu, or with a hotkey.
+          </p>
+          <div id="profile-list"></div>
+          <div class="profile-new">
+            <input id="profile-name" type="text" maxlength="30" placeholder="New profile, e.g. Work emails" aria-label="Name of the new profile" />
+            <select id="profile-provider" aria-label="Provider"></select>
+            <button id="btn-profile-create" class="btn btn-primary">Create and Use</button>
+          </div>
+          <div class="chip-row" id="profile-languages" style="margin-top:8px;"></div>
+          <p id="profile-hint" class="field-help"></p>
+
+          <h3>Your Languages</h3>
+          <p class="field-help" style="margin:0 0 8px;">The first one has priority. Providers that take a single language get only that one.</p>
+          <div id="language-list"></div>
+          <div class="mic-row" style="max-width:360px;">
+            <input id="language-add" type="text" list="language-options" placeholder="Add a language: name or code" aria-label="Add a language" />
+            <datalist id="language-options"></datalist>
+            <button id="btn-language-add" class="btn btn-secondary">Add</button>
+          </div>
+
+          <details>
+          <summary>Compare Language Support</summary>
+          <p class="field-help" style="margin:0 0 8px;">For information. It only changes the order in which providers are suggested, not how your speech is recognized.</p>
+          <div class="support-scroll"><table id="support-table" class="data-table"></table></div>
+          <p class="field-help">Strong: good published accuracy. Unconfirmed: this language is not named by the provider. Hover a provider for details.</p>
+          </details>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-microphone" class="tab-panel">
+        <div class="panel-card">
+          <h3 style="margin-bottom: 8px;">Microphone</h3>
+
+          <div class="field-group">
+            <label class="field-label" for="mic-device">Input Device</label>
+            <div class="mic-row">
+              <select id="mic-device"></select>
+              <button type="button" id="btn-mic-refresh" class="btn btn-secondary">Refresh</button>
+            </div>
+          </div>
+
+          <div class="field-group mic-row">
+            <button type="button" id="btn-mic-test" class="btn btn-primary">Record 5 s Sample</button>
+            <button type="button" id="btn-mic-play" class="btn btn-secondary" disabled>Play Sample</button>
+          </div>
+
+          <div id="mic-meter" class="mic-meter" role="meter" aria-label="Microphone peak level"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="mic-meter-fill" class="mic-meter-fill"></div>
+          </div>
+          <span id="mic-status" class="inline-status"></span>
+          <p class="field-help">The sample stays in memory and is not sent anywhere.</p>
+        </div>
+      </section>
+
+      <section id="tab-hotkeys" class="tab-panel">
+        <div class="panel-card">
+          <h3 style="margin-bottom: 8px;">Global Hotkeys</h3>
+          <p class="field-help" style="margin-bottom: 14px;">
+            Click a shortcut, then press the new keys. Esc cancels, Backspace disables. The keys for Commit and Discard
+            are taken only while you dictate or text is waiting; otherwise other applications can use them.
+          </p>
+          <div id="hotkey-list"></div>
+          <p id="hotkey-note" class="field-help"></p>
+          <span id="hotkey-status" class="inline-status"></span>
+        </div>
+      </section>
+
+      <section id="tab-behaviour" class="tab-panel">
+        <div class="card-stack">
+        <div class="panel-card">
+          <h3>Start, Tray and Sounds</h3>
+          <label class="field-check behaviour-check"><input id="launch-at-login" type="checkbox" />Start carbonstt when I sign in</label>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="tray_status" />Show recording and problems on the tray icon</label>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="sounds" />Play short sounds when ready, inserted, discarded or stopped</label>
+          <button id="btn-setup-open" class="btn btn-secondary">Run First Setup Again</button>
+        </div>
+        <div class="panel-card">
+          <h3>Overlay</h3>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="show_overlay" />Show the overlay</label>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="overlay_auto_hide" />Hide the overlay when not dictating</label>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="overlay_level" />Show microphone activity while recording</label>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="overlay_timer" />Show the recording time</label>
+
+          <div class="field-group">
+            <label class="field-label" for="overlay-position">Default Position</label>
+            <select id="overlay-position" data-setting="overlay_position">
+              <option value="bottom">Bottom</option>
+              <option value="bottom-left">Bottom left</option>
+              <option value="bottom-right">Bottom right</option>
+              <option value="top">Top</option>
+              <option value="top-left">Top left</option>
+              <option value="top-right">Top right</option>
+              <option value="center">Center</option>
+            </select>
+          </div>
+
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="overlay_remember_geometry" />Reopen the overlay where it was left</label>
+          <div class="card-actions">
+            <button id="btn-overlay-reset" class="btn btn-secondary" data-tooltip="Default position and size, on the screen in use">Reset Overlay Position</button>
+            <button id="btn-overlay-design" class="btn btn-secondary">Overlay Design...</button>
+            <span class="field-help" style="margin:0;">Themes, colours, opacity, text size</span>
+          </div>
+        </div>
+        <div class="panel-card">
+          <h3>Text Insertion</h3>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="use_clipboard" />Paste through the clipboard (off: type the characters)</label>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="restore_clipboard" />Restore the previous clipboard after pasting</label>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="append_space" />Add a space after the inserted text</label>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="wait_for_final" />Wait for the final transcript on commit</label>
+
+          <div class="number-row">
+            <label for="paste-delay">Delay before inserting (ms)</label>
+            <input id="paste-delay" type="number" min="0" max="2000" step="10" data-setting="paste_delay_ms" />
+          </div>
+          <div class="number-row">
+            <label for="restore-delay">Delay before restoring the clipboard (ms)</label>
+            <input id="restore-delay" type="number" min="50" max="5000" step="50" data-setting="restore_delay_ms" />
+          </div>
+          <p class="field-help" style="margin: 0 0 10px;">
+            Raise these if the wrong text is pasted over Citrix, Remote Desktop or in slow web forms.
+          </p>
+
+          <div id="app-rules">
+            <span class="field-label">Exceptions for some windows</span>
+            <p class="field-help" style="margin:0 0 8px;">
+              For applications where pasting fails, such as Remote Desktop. Fill in a program, a part of the window title, or both. A title alone
+              works in any program, for example for one web page in Chrome. The first match counts. A line break in typed text presses Enter.
+            </p>
+            <div id="app-rule-list"></div>
+            <button id="btn-rule-add" class="btn btn-secondary">+ Add Window</button>
+            <div id="rule-picker" class="rule-picker" hidden></div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <h3>Automatic Stop</h3>
+          <div class="number-row">
+            <label for="idle-stop">Stop when no new text arrives for (seconds)</label>
+            <input id="idle-stop" type="number" min="0" max="3600" step="15" data-setting="idle_stop_secs" />
+          </div>
+          <div class="number-row">
+            <label for="max-minutes">Longest dictation (minutes)</label>
+            <input id="max-minutes" type="number" min="0" max="240" step="1" data-setting="max_minutes" />
+          </div>
+          <p class="field-help" style="margin: 0 0 10px;">
+            0 turns a limit off. The text stays in the overlay until you insert or dismiss it.
+          </p>
+        </div>
+        <div class="panel-card">
+          <h3>History</h3>
+          <div class="field-group">
+            <label class="field-label" for="history-mode">Keep dictations</label>
+            <select id="history-mode" data-setting="history_mode">
+              <option value="keep">Last 50, on this computer</option>
+              <option value="clear_on_exit">Last 50, deleted when carbonstt closes</option>
+              <option value="session">In memory only, until carbonstt closes</option>
+              <option value="off">Off</option>
+            </select>
+            <p class="field-help">
+              Files are not encrypted. With Off, discarded text cannot be recovered; only the last
+              dictation stays in memory, to insert it again.
+            </p>
+            <div id="history-mode-confirm" class="confirm-row" style="display:none;">
+              <span>This deletes the saved dictations from this computer.</span>
+              <button type="button" id="btn-history-mode-ok" class="btn btn-danger-confirm">Delete and switch</button>
+              <button type="button" id="btn-history-mode-cancel" class="btn btn-secondary">Cancel</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <h3>Storage, Logging and Folders</h3>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="portable_secrets" />Portable secrets: keep API keys in secrets.json next to the app</label>
+          <p class="field-help" style="margin: -4px 0 10px;">
+            secrets.json is not encrypted. Anyone with the folder can read the keys.
+          </p>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="debug_logging" />Debug logging to carbonstt log files</label>
+          <div class="field-group">
+            <span class="field-label">Portable Data Folder</span>
+            <code id="data-dir-path" style="display:block; padding:8px 10px; border-radius:var(--radius-sm); background:var(--carbon-bg); border:1px solid var(--carbon-border); color:var(--text-secondary); font-family:var(--font-mono); font-size:12px; word-break:break-all;">—</code>
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+              <button id="btn-open-app-folder" class="btn btn-secondary">Open App Folder</button>
+              <button id="btn-open-providers-folder" class="btn btn-secondary">Open Providers Folder</button>
+              <button id="btn-open-vocab-folder" class="btn btn-secondary">Open Vocabularies Folder</button>
+              <button id="btn-open-repl-folder" class="btn btn-secondary">Open Templates Folder</button>
+            </div>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <section id="tab-overlay-design" class="tab-panel">
+        <div class="panel-card panel-fixed">
+          <div class="panel-head">
+            <button id="btn-overlay-design-back" class="btn btn-secondary">← Behaviour</button>
+            <h2>Overlay Design</h2>
+            <span class="inline-status" data-setting-status role="status"></span>
+          </div>
+          <div class="panel-scroll">
+          <div class="preview-stage"><div id="overlay-preview" role="img" aria-label="Preview of the overlay"></div></div>
+          <div id="overlay-themes" class="chip-row" role="group" aria-label="Themes" style="margin-bottom:12px;"></div>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="overlay_compact" />Compact: one line</label>
+          <div class="field-group">
+            <label class="field-label" for="overlay-opacity-range">
+              Overlay Opacity: <span id="overlay-opacity-value" style="color:var(--copper);">92%</span>
+            </label>
+            <input
+              id="overlay-opacity-range"
+              type="range"
+              min="10"
+              max="100"
+              step="1"
+              value="92"
+              style="width: 100%; accent-color: var(--copper);"
+            />
+          </div>
+
+          <div class="look-row">
+            <label>Text size <input type="number" min="11" max="28" data-setting="overlay_font_size" /></label>
+            <label>Text <input type="color" data-setting="overlay_text_color" /></label>
+            <label>Accent <input type="color" data-setting="overlay_accent" /></label>
+            <label>Background <input type="color" data-setting="overlay_background" /></label>
+            <button id="btn-look-reset" class="btn btn-ghost">Reset Look</button>
+          </div>
+          <div class="look-row">
+            <button id="btn-css-edit" class="btn btn-secondary">Edit overlay.css</button>
+            <button id="btn-css-reload" class="btn btn-secondary">Apply overlay.css</button>
+            <span class="field-help" style="margin:0;">For advanced changes. The file opens with examples.</span>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-history" class="tab-panel">
+        <div class="panel-card history-panel">
+          <div class="history-toolbar">
+            <input id="history-search" type="text" placeholder="Search dictations, provider, or time..." aria-label="Search history" />
+            <span id="history-count-pill" class="status-pill">0 / 50</span>
+            <button id="btn-history-refresh" class="btn btn-secondary">Refresh</button>
+            <button id="btn-history-clear" class="btn btn-secondary">Clear History</button>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; min-height:18px;">
+            <span style="font-size:11.5px; color:var(--text-muted);">Double-click to copy. Right-click a word to add it to a vocabulary or correct it.</span>
+            <span id="history-status" class="inline-status"></span>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-statistics" class="tab-panel">
+        <div class="panel-card panel-fixed">
+          <div class="panel-head">
+            <h2>Statistics</h2>
+            <span id="stats-status" class="inline-status" data-setting-status role="status"></span>
+          </div>
+          <div class="panel-scroll">
+          <div id="stats-tiles" class="stat-tiles"></div>
+          <div class="support-scroll"><table id="stats-table" class="data-table"></table></div>
+          <div class="number-row" style="margin-top:16px;">
+            <label for="typing-wpm">Your typing speed (words per minute)</label>
+            <input id="typing-wpm" type="number" min="5" max="200" step="5" data-setting="typing_wpm" />
+          </div>
+          <label class="field-check behaviour-check"><input type="checkbox" data-setting="statistics" />Count dictations</label>
+          <p class="field-help" style="margin-bottom:10px;">Only counts are saved in stats.json, never text. Time saved is an estimate: typing time minus dictation time. Template text counts as words.</p>
+          <button id="btn-stats-clear" class="btn btn-secondary">Clear Statistics</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="term-menu" class="term-menu" role="dialog" aria-label="Add to vocabulary" hidden>
+      <label class="field-label" for="term-text">Correct spelling</label>
+      <input id="term-text" type="text" />
+      <label class="field-label" for="term-file" style="margin-top:8px;">Vocabulary</label>
+      <select id="term-file"></select>
+      <label id="term-correct-row" class="field-check" style="margin-top:8px;" hidden><input id="term-correct" type="checkbox" /><span id="term-correct-label"></span></label>
+      <div class="mic-row" style="margin-top:10px;">
+        <button id="btn-term-add" class="btn btn-primary">Add</button>
+        <button id="btn-term-cancel" class="btn btn-secondary">Cancel</button>
+      </div>
+      <span id="term-status" class="inline-status err"></span>
+    </div>
+
+    <div id="setup" class="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title" hidden>
+      <div class="setup-card">
+        <div class="setup-head">
+          <h2 id="setup-title"></h2>
+          <span id="setup-step" class="field-help"></span>
+        </div>
+        <div id="setup-body" class="setup-body"></div>
+        <span id="setup-status" class="inline-status" role="status"></span>
+        <div class="setup-actions">
+          <button id="btn-setup-skip" class="btn btn-ghost">Skip Setup</button>
+          <span style="flex:1;"></span>
+          <button id="btn-setup-back" class="btn btn-secondary">Back</button>
+          <button id="btn-setup-next" class="btn btn-primary">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer-bar">
+      <span id="behaviour-status" class="inline-status" data-setting-status role="status"></span>
+      <div id="unsaved-row" class="unsaved-row" role="alert" hidden>
+        <span id="unsaved-text"></span>
+        <button id="btn-close-discard" class="btn btn-secondary">Close Without Saving</button>
+        <button id="btn-close-save" class="btn btn-primary">Save and Close</button>
+      </div>
+      <button id="btn-close" class="btn btn-secondary">Close</button>
+    </footer>
+
+    <script type="module" src="./settings.ts"></script>
+  </body>
+</html>

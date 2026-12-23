@@ -1,0 +1,174 @@
+id = "speechmatics"
+display_name = "Speechmatics"
+description = "50+ languages and a large custom vocabulary. Medical tuning covers ten languages. Not yet tested with a real account."
+docs_url = "https://docs.speechmatics.com/api-ref/realtime-transcription-websocket"
+driver = "generic_ws"
+free_trial = "$100 credit for 12 months, no card needed"
+signup_url = "https://portal.speechmatics.com/signup"
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+complete = true
+note = "Medical tuning does not cover Lithuanian."
+source = "https://docs.speechmatics.com/speech-to-text/models.md"
+
+[audio]
+sample_rate = 16000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "binary"
+
+[connection]
+url = "{{endpoint}}"
+needs_ready = true
+confirms_flush = true
+flush_reply_optional = true
+
+[connection.headers]
+Authorization = "Bearer {{api_key}}"
+
+[vocabulary]
+supported = true
+max_terms = 1000
+format = "json_array"
+
+# No `terminate`: EndOfStream needs a count of audio frames, and the flush has already
+# returned the last words.
+[protocol.outgoing]
+on_open = '''
+{
+  "message": "StartRecognition",
+  "audio_format": { "type": "raw", "encoding": "pcm_s16le", "sample_rate": 16000 },
+  "transcription_config": {
+    "language": "{{language}}",
+    "model": "{{model}}",
+    "domain": "{{domain}}",
+    "enable_partials": true,
+    "additional_vocab": "{{vocabulary_json_array}}"
+  }
+}
+'''
+flush = '{"message": "ForceEndOfUtterance"}'
+
+[protocol.incoming]
+mode = "json_events"
+event_type_path = "message"
+partial_mode = "replace"
+
+[protocol.incoming.events.ready]
+match_value = "RecognitionStarted"
+
+[protocol.incoming.events.partial]
+match_value = "AddPartialTranscript"
+text_path = "metadata.transcript"
+
+[protocol.incoming.events.final]
+match_value = "AddTranscript"
+text_path = "metadata.transcript"
+
+[protocol.incoming.events.flush_complete]
+match_value = "EndOfUtterance"
+
+[protocol.incoming.events.error]
+match_value = "Error"
+message_path = "reason"
+fallback_message_path = "type"
+
+[[fields]]
+key = "api_key"
+label = "API Key"
+type = "secret"
+required = true
+
+[[fields]]
+key = "endpoint"
+label = "Region"
+type = "select"
+default = "wss://eu.rt.speechmatics.com/v2"
+options = [
+  { label = "EU", value = "wss://eu.rt.speechmatics.com/v2" },
+  { label = "US", value = "wss://us.rt.speechmatics.com/v2" },
+  { label = "Global (Nearest)", value = "wss://global.rt.speechmatics.com/v2" }
+]
+
+[[fields]]
+key = "model"
+label = "Model"
+type = "select"
+default = "enhanced"
+options = [
+  { label = "Enhanced (most accurate)", value = "enhanced" },
+  { label = "Standard (cheaper)", value = "standard" }
+]
+
+[[fields]]
+key = "language"
+label = "Language"
+type = "select"
+default = "en"
+options = [
+  { label = "Arabic (ar)", value = "ar" },
+  { label = "Basque (eu)", value = "eu" },
+  { label = "Belarusian (be)", value = "be" },
+  { label = "Bengali (bn)", value = "bn" },
+  { label = "Bulgarian (bg)", value = "bg" },
+  { label = "Cantonese (yue)", value = "yue" },
+  { label = "Catalan (ca)", value = "ca" },
+  { label = "Croatian (hr)", value = "hr" },
+  { label = "Czech (cs)", value = "cs" },
+  { label = "Danish (da)", value = "da" },
+  { label = "Dutch (nl)", value = "nl" },
+  { label = "English (en)", value = "en" },
+  { label = "Estonian (et)", value = "et" },
+  { label = "Finnish (fi)", value = "fi" },
+  { label = "French (fr)", value = "fr" },
+  { label = "Galician (gl)", value = "gl" },
+  { label = "German (de)", value = "de" },
+  { label = "Greek (el)", value = "el" },
+  { label = "Hebrew (he)", value = "he" },
+  { label = "Hindi (hi)", value = "hi" },
+  { label = "Hungarian (hu)", value = "hu" },
+  { label = "Indonesian (id)", value = "id" },
+  { label = "Irish (ga)", value = "ga" },
+  { label = "Italian (it)", value = "it" },
+  { label = "Japanese (ja)", value = "ja" },
+  { label = "Korean (ko)", value = "ko" },
+  { label = "Latvian (lv)", value = "lv" },
+  { label = "Lithuanian (lt)", value = "lt" },
+  { label = "Malay (ms)", value = "ms" },
+  { label = "Maltese (mt)", value = "mt" },
+  { label = "Mandarin (cmn)", value = "cmn" },
+  { label = "Marathi (mr)", value = "mr" },
+  { label = "Mongolian (mn)", value = "mn" },
+  { label = "Norwegian (no)", value = "no" },
+  { label = "Persian (fa)", value = "fa" },
+  { label = "Polish (pl)", value = "pl" },
+  { label = "Portuguese (pt)", value = "pt" },
+  { label = "Romanian (ro)", value = "ro" },
+  { label = "Russian (ru)", value = "ru" },
+  { label = "Slovak (sk)", value = "sk" },
+  { label = "Slovenian (sl)", value = "sl" },
+  { label = "Spanish (es)", value = "es" },
+  { label = "Swahili (sw)", value = "sw" },
+  { label = "Swedish (sv)", value = "sv" },
+  { label = "Tamil (ta)", value = "ta" },
+  { label = "Thai (th)", value = "th" },
+  { label = "Turkish (tr)", value = "tr" },
+  { label = "Ukrainian (uk)", value = "uk" },
+  { label = "Urdu (ur)", value = "ur" },
+  { label = "Vietnamese (vi)", value = "vi" },
+  { label = "Welsh (cy)", value = "cy" }
+]
+
+[[fields]]
+key = "domain"
+label = "Domain"
+type = "select"
+default = ""
+help = "Medical tuning covers Arabic, Danish, Dutch, English, Finnish, French, German, Norwegian, Spanish and Swedish, with the Enhanced model. Other languages, including Lithuanian, use the general model."
+options = [
+  { label = "Medical", value = "medical" },
+  { label = "General", value = "" }
+]

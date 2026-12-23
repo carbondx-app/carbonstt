@@ -1,0 +1,24 @@
+/* Your own overlay styles. They are applied after the built-in ones.
+   Save this file, then click "Apply overlay.css" in Settings > Behaviour > Overlay Design.
+   Delete the file to return to the built-in look. Remove the comment marks to use an example.
+
+   Parts of the overlay:
+     #overlay-card         the whole card (.compact when the one-line layout is on)
+     #transcript           the text; .transcript-partial is text that may still change
+     #status-pill          status, timer and provider (.recording, .warn, .error)
+     #level-meter span     microphone activity bars
+     .icon-btn             buttons (#btn-cancel, #btn-settings, #btn-copy, #btn-record, #btn-commit)
+
+   Colours from Settings are available as var(--copper), var(--text-primary) and var(--overlay-bg). */
+
+/* A different font
+#transcript { font-family: Georgia, serif; line-height: 1.6; }
+*/
+
+/* No border, square corners
+#overlay-card { border: none; border-radius: 0; }
+*/
+
+/* Hide the settings button
+#btn-settings { display: none; }
+*/

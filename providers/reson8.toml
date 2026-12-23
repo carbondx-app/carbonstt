@@ -1,0 +1,168 @@
+id = "reson8"
+display_name = "reson8.dev"
+description = "European service with 56 languages. Choose one language for the best accuracy."
+docs_url = "https://docs.reson8.dev/api/speech-to-text/realtime/"
+driver = "generic_ws"
+free_trial = "About 8 realtime hours every month, no card needed"
+signup_url = "https://console.reson8.dev"
+suggest_order = 4
+highlight = "Good for casual English"
+suggest_for = ["en"]
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+complete = true
+source = "https://docs.reson8.dev/speech-to-text/features/languages/"
+
+[audio]
+sample_rate = 16000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "binary"
+
+[connection]
+url = "wss://api.reson8.dev/v1/speech-to-text/realtime"
+needs_ready = false
+confirms_flush = true
+
+[connection.headers]
+Authorization = "ApiKey {{api_key}}"
+
+[connection.query_params]
+encoding = { value = "pcm_s16le" }
+sample_rate = { value = "16000" }
+channels = { value = "1" }
+model = { value = "{{model}}" }
+language = { value = "{{language}}", omit_if_empty = true }
+include_interim = { value = "true" }
+phrases = { value = "{{vocabulary_csv}}", omit_if_empty = true }
+custom_model_id = { value = "{{custom_model_id}}", omit_if_empty = true }
+diarize = { value = "true", when_bool = "diarize" }
+
+[vocabulary]
+supported = true
+max_terms = 250
+format = "csv"
+
+[protocol.outgoing]
+flush = '{"type": "flush_request", "id": "{{request_id}}"}'
+
+[protocol.incoming]
+mode = "json_events"
+event_type_path = "type"
+partial_mode = "replace"
+
+[protocol.incoming.events.partial]
+match_value = "transcript"
+condition_path = "is_final"
+condition_equals = false
+text_path = "text"
+
+[protocol.incoming.events.final]
+match_value = "transcript"
+condition_path = "is_final"
+condition_equals = true
+condition_missing_as_true = true
+text_path = "text"
+
+[protocol.incoming.events.flush_complete]
+match_value = "flush_confirmation"
+
+[protocol.incoming.events.error]
+match_value = "error"
+message_path = "message"
+
+[[fields]]
+key = "api_key"
+label = "API Key"
+type = "secret"
+required = true
+
+[[fields]]
+key = "model"
+label = "Model"
+type = "select"
+default = "rumble-2"
+options = [
+  { label = "Rumble 2", value = "rumble-2" }
+]
+retired = ["resonant-1"]
+
+[[fields]]
+key = "language"
+label = "Language"
+type = "select"
+default = "en"
+options = [
+  { label = "Auto-detect (less reliable for short dictations)", value = "" },
+  { label = "Afrikaans (af)", value = "af" },
+  { label = "Albanian (sq)", value = "sq" },
+  { label = "Arabic (ar)", value = "ar" },
+  { label = "Azerbaijani (az)", value = "az" },
+  { label = "Basque (eu)", value = "eu" },
+  { label = "Belarusian (be)", value = "be" },
+  { label = "Bengali (bn)", value = "bn" },
+  { label = "Bosnian (bs)", value = "bs" },
+  { label = "Bulgarian (bg)", value = "bg" },
+  { label = "Cantonese (yue)", value = "yue" },
+  { label = "Catalan (ca)", value = "ca" },
+  { label = "Cebuano (ceb)", value = "ceb" },
+  { label = "Chinese (zh)", value = "zh" },
+  { label = "Croatian (hr)", value = "hr" },
+  { label = "Czech (cs)", value = "cs" },
+  { label = "Danish (da)", value = "da" },
+  { label = "Dutch (nl)", value = "nl" },
+  { label = "English (en)", value = "en" },
+  { label = "Estonian (et)", value = "et" },
+  { label = "Filipino (fil)", value = "fil" },
+  { label = "Finnish (fi)", value = "fi" },
+  { label = "French (fr)", value = "fr" },
+  { label = "Frisian (fy)", value = "fy" },
+  { label = "Galician (gl)", value = "gl" },
+  { label = "German (de)", value = "de" },
+  { label = "Greek (el)", value = "el" },
+  { label = "Hindi (hi)", value = "hi" },
+  { label = "Hungarian (hu)", value = "hu" },
+  { label = "Icelandic (is)", value = "is" },
+  { label = "Indonesian (id)", value = "id" },
+  { label = "Italian (it)", value = "it" },
+  { label = "Japanese (ja)", value = "ja" },
+  { label = "Javanese (jv)", value = "jv" },
+  { label = "Korean (ko)", value = "ko" },
+  { label = "Latvian (lv)", value = "lv" },
+  { label = "Lithuanian (lt)", value = "lt" },
+  { label = "Macedonian (mk)", value = "mk" },
+  { label = "Malay (ms)", value = "ms" },
+  { label = "Maltese (mt)", value = "mt" },
+  { label = "Marathi (mr)", value = "mr" },
+  { label = "Norwegian (nb)", value = "nb" },
+  { label = "Persian (fa)", value = "fa" },
+  { label = "Polish (pl)", value = "pl" },
+  { label = "Portuguese (pt)", value = "pt" },
+  { label = "Romanian (ro)", value = "ro" },
+  { label = "Russian (ru)", value = "ru" },
+  { label = "Serbian (sr)", value = "sr" },
+  { label = "Slovak (sk)", value = "sk" },
+  { label = "Slovenian (sl)", value = "sl" },
+  { label = "Spanish (es)", value = "es" },
+  { label = "Swedish (sv)", value = "sv" },
+  { label = "Tamil (ta)", value = "ta" },
+  { label = "Thai (th)", value = "th" },
+  { label = "Turkish (tr)", value = "tr" },
+  { label = "Ukrainian (uk)", value = "uk" },
+  { label = "Vietnamese (vi)", value = "vi" }
+]
+
+[[fields]]
+key = "custom_model_id"
+label = "Custom Model ID (blank = default)"
+type = "text"
+default = ""
+
+[[fields]]
+key = "diarize"
+label = "Speaker Diarization"
+type = "bool"
+default = false

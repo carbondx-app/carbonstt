@@ -1,0 +1,6 @@
+# Žodyno pavyzdys. Įrašykite vardus ir žodžius, kurie dažnai atpažįstami klaidingai.
+# Po vieną žodį ar trumpą frazę eilutėje. Tuščios ir # pažymėtos eilutės praleidžiamos.
+
+carbonstt
+Šiaurės vėjo projektas
+ketvirčio ataskaita

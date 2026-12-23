@@ -1,0 +1,125 @@
+id = "omi"
+display_name = "Omi Medical"
+description = "Built for clinical dictation. Works best in English."
+docs_url = "https://docs.omi.health/realtime"
+driver = "generic_ws"
+free_trial = "25 audio hours every month, no card needed"
+signup_url = "https://console.omi.health"
+suggest_order = 3
+highlight = "Medical focus"
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+complete = true
+supported = ["en"]
+limited = ["es", "pt", "fr", "de", "nl", "ar", "hi"]
+note = "Only English is medically evaluated."
+source = "https://docs.omi.health/realtime"
+
+[audio]
+sample_rate = 16000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "binary"
+
+[connection]
+url = "{{region}}"
+needs_ready = true
+confirms_flush = true
+
+[vocabulary]
+supported = false
+max_terms = 0
+format = "none"
+
+[protocol.outgoing]
+on_open = '''
+{
+  "type": "start",
+  "api_key": "{{api_key}}",
+  "session_id": "{{uuid}}",
+  "model": "{{model}}",
+  "streaming_mode": "realtime",
+  "event_schema": "omi-agent-v1",
+  "audio_format": "pcm_s16le",
+  "sample_rate_hz": 16000,
+  "channels": 1,
+  "language": "{{language}}",
+  "diarization": { "enabled": {{diarize}} }
+}
+'''
+flush = '{"type": "finalize", "id": "{{request_id}}"}'
+terminate = '{"type": "stop"}'
+
+[protocol.incoming]
+mode = "json_events"
+event_type_path = "type"
+partial_mode = "replace"
+
+[protocol.incoming.events.ready]
+match_value = "ready"
+
+[protocol.incoming.events.partial]
+match_value = "partial"
+text_path = "text"
+
+[protocol.incoming.events.final]
+match_value = "turn_final"
+text_path = "text"
+
+[protocol.incoming.events.flush_complete]
+match_value = "finalize_ack"
+
+[protocol.incoming.events.error]
+match_value = "error"
+message_path = "message"
+fallback_message_path = "code"
+
+[[fields]]
+key = "api_key"
+label = "API Key"
+type = "secret"
+required = true
+
+[[fields]]
+key = "model"
+label = "Model"
+type = "select"
+default = "omi-medical-2"
+options = ["omi-medical-2", "omi-general-1"]
+retired = ["omi-medical-1"]
+
+[[fields]]
+key = "language"
+label = "Language (only English is medically evaluated)"
+type = "select"
+default = "en"
+options = [
+  { label = "English (en)", value = "en" },
+  { label = "Spanish (es)", value = "es" },
+  { label = "Portuguese (pt)", value = "pt" },
+  { label = "French (fr)", value = "fr" },
+  { label = "German (de)", value = "de" },
+  { label = "Dutch (nl)", value = "nl" },
+  { label = "Arabic (ar)", value = "ar" },
+  { label = "Hindi (hi)", value = "hi" }
+]
+
+[[fields]]
+key = "region"
+label = "Region"
+type = "select"
+default = "wss://api.eu.omi.health/v1/stream"
+options = [
+  { label = "EU", value = "wss://api.eu.omi.health/v1/stream" },
+  { label = "US", value = "wss://api.us.omi.health/v1/stream" },
+  { label = "Automatic", value = "wss://api.omi.health/v1/stream" }
+]
+
+[[fields]]
+key = "diarize"
+label = "Speaker Diarization"
+type = "bool"
+default = false

@@ -1,0 +1,183 @@
+id = "deepgram"
+display_name = "Deepgram"
+description = "Nova-3 covers many languages. The separate medical model covers English and nine other languages. Uses the EU server by default."
+docs_url = "https://developers.deepgram.com/docs/models-languages-overview"
+driver = "generic_ws"
+free_trial = "$200 credit without expiry, no card needed"
+signup_url = "https://console.deepgram.com/signup"
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+complete = true
+note = "The medical model covers English, Dutch, French, German, Hindi, Italian, Japanese, Portuguese, Russian and Spanish."
+source = "https://developers.deepgram.com/docs/models-languages-overview"
+
+[languages.models]
+nova-3-medical = ["en", "nl", "fr", "de", "hi", "it", "ja", "pt", "ru", "es"]
+
+[audio]
+sample_rate = 16000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "binary"
+
+[connection]
+url = "{{endpoint}}"
+needs_ready = false
+confirms_flush = true
+flush_reply_optional = true
+# The server hangs up after about 12 seconds without a frame.
+keepalive_interval_secs = 4
+keepalive_frame = '{"type": "KeepAlive"}'
+
+[connection.headers]
+Authorization = "Token {{api_key}}"
+
+[connection.query_params]
+model = { value = "{{model}}" }
+language = { value = "{{language}}" }
+encoding = { value = "linear16" }
+sample_rate = { value = "16000" }
+channels = { value = "1" }
+interim_results = { value = "true" }
+punctuate = { value = "true" }
+smart_format = { value = "true", when_bool = "smart_format" }
+dictation = { value = "true", when_bool = "dictation" }
+# The default of 10 ms ends a segment at almost every breath.
+endpointing = { value = "300" }
+mip_opt_out = { value = "true", when_bool = "mip_opt_out" }
+keyterm = { value = "{{vocabulary_json_array}}", omit_if_empty = true, repeat = true }
+
+[vocabulary]
+supported = true
+# The real limit is 500 tokens for all terms together; Deepgram advises 20 to 50 terms.
+max_terms = 50
+format = "json_array"
+
+[protocol.outgoing]
+flush = '{"type": "Finalize"}'
+terminate = '{"type": "CloseStream"}'
+
+[protocol.incoming]
+mode = "json_events"
+event_type_path = "type"
+partial_mode = "replace"
+flush_complete_path = "from_finalize"
+
+[protocol.incoming.events.partial]
+match_value = "Results"
+condition_path = "is_final"
+condition_equals = false
+text_path = "channel.alternatives.0.transcript"
+
+[protocol.incoming.events.final]
+match_value = "Results"
+condition_path = "is_final"
+condition_equals = true
+text_path = "channel.alternatives.0.transcript"
+
+[protocol.incoming.events.error]
+match_value = "Error"
+message_path = "description"
+fallback_message_path = "message"
+
+[[fields]]
+key = "api_key"
+label = "API Key"
+type = "secret"
+required = true
+
+[[fields]]
+key = "endpoint"
+label = "Region"
+type = "select"
+default = "wss://api.eu.deepgram.com/v1/listen"
+options = [
+  { label = "EU", value = "wss://api.eu.deepgram.com/v1/listen" },
+  { label = "Global", value = "wss://api.deepgram.com/v1/listen" }
+]
+
+[[fields]]
+key = "model"
+label = "Model"
+type = "select"
+default = "nova-3"
+help = "Medical supports English, or Multilingual for Dutch, English, French, German, Hindi, Italian, Japanese, Portuguese, Russian and Spanish. For Lithuanian choose Nova-3."
+options = [
+  { label = "Nova-3", value = "nova-3" },
+  { label = "Nova-3 Medical", value = "nova-3-medical" }
+]
+
+[[fields]]
+key = "language"
+label = "Language"
+type = "select"
+default = "en"
+options = [
+  { label = "Multilingual (mixed languages)", value = "multi" },
+  { label = "Arabic (ar)", value = "ar" },
+  { label = "Belarusian (be)", value = "be" },
+  { label = "Bengali (bn)", value = "bn" },
+  { label = "Bosnian (bs)", value = "bs" },
+  { label = "Bulgarian (bg)", value = "bg" },
+  { label = "Catalan (ca)", value = "ca" },
+  { label = "Croatian (hr)", value = "hr" },
+  { label = "Czech (cs)", value = "cs" },
+  { label = "Danish (da)", value = "da" },
+  { label = "Dutch (nl)", value = "nl" },
+  { label = "English (en)", value = "en" },
+  { label = "Estonian (et)", value = "et" },
+  { label = "Finnish (fi)", value = "fi" },
+  { label = "French (fr)", value = "fr" },
+  { label = "German (de)", value = "de" },
+  { label = "Greek (el)", value = "el" },
+  { label = "Hebrew (he)", value = "he" },
+  { label = "Hindi (hi)", value = "hi" },
+  { label = "Hungarian (hu)", value = "hu" },
+  { label = "Indonesian (id)", value = "id" },
+  { label = "Italian (it)", value = "it" },
+  { label = "Japanese (ja)", value = "ja" },
+  { label = "Korean (ko)", value = "ko" },
+  { label = "Latvian (lv)", value = "lv" },
+  { label = "Lithuanian (lt)", value = "lt" },
+  { label = "Macedonian (mk)", value = "mk" },
+  { label = "Malay (ms)", value = "ms" },
+  { label = "Norwegian (no)", value = "no" },
+  { label = "Persian (fa)", value = "fa" },
+  { label = "Polish (pl)", value = "pl" },
+  { label = "Portuguese (pt)", value = "pt" },
+  { label = "Romanian (ro)", value = "ro" },
+  { label = "Russian (ru)", value = "ru" },
+  { label = "Serbian (sr)", value = "sr" },
+  { label = "Slovak (sk)", value = "sk" },
+  { label = "Slovenian (sl)", value = "sl" },
+  { label = "Spanish (es)", value = "es" },
+  { label = "Swedish (sv)", value = "sv" },
+  { label = "Thai (th)", value = "th" },
+  { label = "Turkish (tr)", value = "tr" },
+  { label = "Ukrainian (uk)", value = "uk" },
+  { label = "Vietnamese (vi)", value = "vi" },
+  { label = "Chinese (zh)", value = "zh" }
+]
+
+[[fields]]
+key = "smart_format"
+label = "Smart Format (numbers, dates and units)"
+type = "bool"
+default = true
+
+[[fields]]
+key = "dictation"
+label = "Spoken punctuation (English only)"
+type = "bool"
+default = false
+help = "Turns words such as \"comma\" and \"new line\" into punctuation."
+
+[[fields]]
+key = "mip_opt_out"
+label = "Opt out of Deepgram's model improvement program"
+type = "bool"
+default = true
+help = "Keeps your audio out of model training. Check Deepgram's pricing: opting out may change the rate."

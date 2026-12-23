@@ -1,0 +1,26 @@
+# Rust / Cargo
+/src-tauri/target/
+/src-tauri/gen/
+**/*.rs.bk
+
+# Portable build output
+/dist-portable/
+
+# Node / Vite
+/node_modules/
+/dist/
+*.log
+
+# Local runtime state (never commit personal config/history/keys)
+/config.json
+/config.damaged-*.json
+/history.json
+/secrets.json
+/stats.json
+/overlay.css
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,27 @@
+# Templates: say the start word and the name, for example "template new email".
+# The name is in brackets; the text continues until the next bracket.
+# These are examples. Replace them with your own.
+# Start words of this file; separate several with commas.
+
+start words: template
+
+[new email]
+Hello,
+
+Thank you for your email.
+
+Kind regards,
+
+[meeting notes]
+Date:
+Present:
+
+Topics:
+
+Decisions:
+
+Next steps:
+
+[out of office]
+Thank you for your message. I am out of the office and will reply when I am back.
+For anything urgent, please contact my colleagues.

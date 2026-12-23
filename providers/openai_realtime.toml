@@ -1,0 +1,129 @@
+id = "openai_realtime"
+display_name = "OpenAI Realtime STT"
+description = "GPT Live Transcribe with context, keywords and several language hints. Text is finalized when you commit."
+docs_url = "https://developers.openai.com/api/docs/guides/realtime-transcription"
+driver = "generic_ws"
+free_trial = "No free offer found"
+signup_url = "https://platform.openai.com/signup"
+
+# How well each language is supported; see _schema.md.
+[languages]
+checked = "2026-12-22"
+supported = []
+note = "OpenAI publishes no language list for this model."
+source = "https://developers.openai.com/api/docs/guides/realtime-transcription.md"
+
+[audio]
+sample_rate = 24000
+channels = 1
+encoding = "pcm_s16le"
+chunk_ms = 50
+transport = "json_base64"
+audio_frame_template = '{"type": "input_audio_buffer.append", "audio": "{{audio_b64}}"}'
+
+[connection]
+url = "wss://api.openai.com/v1/realtime?intent=transcription"
+needs_ready = true
+confirms_flush = false
+
+[connection.headers]
+Authorization = "Bearer {{api_key}}"
+
+[vocabulary]
+supported = true
+max_terms = 150
+format = "json_array"
+# A keyword with one of these makes the server reject the whole session.
+strip_chars = "<>"
+
+# The model has no voice detection: the whole dictation is one item, finalized by `flush`.
+[protocol.outgoing]
+on_open = '''
+{
+  "type": "session.update",
+  "session": {
+    "type": "transcription",
+    "audio": {
+      "input": {
+        "format": { "type": "audio/pcm", "rate": 24000 },
+        "transcription": {
+          "model": "{{model}}",
+          "languages": "{{languages_json_array}}",
+          "prompt": "{{prompt}}",
+          "keywords": "{{vocabulary_json_array}}"
+        },
+        "turn_detection": null
+      }
+    }
+  }
+}
+'''
+flush = '{"type": "input_audio_buffer.commit"}'
+
+[protocol.incoming]
+mode = "json_events"
+event_type_path = "type"
+partial_mode = "append_delta"
+
+[protocol.incoming.events.ready]
+match_value = "session.updated"
+
+[protocol.incoming.events.partial]
+match_value = "conversation.item.input_audio_transcription.delta"
+text_path = "delta"
+
+[protocol.incoming.events.final]
+match_value = "conversation.item.input_audio_transcription.completed"
+text_path = "transcript"
+
+[protocol.incoming.events.error]
+match_value = "error"
+message_path = "error.message"
+
+[[fields]]
+key = "api_key"
+label = "OpenAI API Key"
+type = "secret"
+required = true
+
+[[fields]]
+key = "model"
+label = "Transcription Model"
+type = "select"
+default = "gpt-live-transcribe"
+options = ["gpt-live-transcribe"]
+# These shut down on 2027-02-26 and take different settings.
+retired = ["gpt-4o-transcribe", "gpt-4o-mini-transcribe", "whisper-1"]
+
+[[fields]]
+key = "languages"
+label = "Language Hints (leave empty for auto-detect)"
+type = "multi_select"
+default = []
+help = "OpenAI publishes no list of languages for this model. Test yours before relying on it."
+options = [
+  { label = "Lithuanian (lt)", value = "lt" },
+  { label = "English (en)", value = "en" },
+  { label = "German (de)", value = "de" },
+  { label = "French (fr)", value = "fr" },
+  { label = "Spanish (es)", value = "es" },
+  { label = "Polish (pl)", value = "pl" },
+  { label = "Latvian (lv)", value = "lv" },
+  { label = "Estonian (et)", value = "et" },
+  { label = "Russian (ru)", value = "ru" },
+  { label = "Ukrainian (uk)", value = "uk" },
+  { label = "Swedish (sv)", value = "sv" },
+  { label = "Norwegian (no)", value = "no" },
+  { label = "Danish (da)", value = "da" },
+  { label = "Finnish (fi)", value = "fi" },
+  { label = "Dutch (nl)", value = "nl" },
+  { label = "Italian (it)", value = "it" },
+  { label = "Portuguese (pt)", value = "pt" }
+]
+
+[[fields]]
+key = "prompt"
+label = "Transcription Prompt"
+type = "textarea"
+default = ""
+placeholder = "e.g. Business emails. Keep product names in English."
