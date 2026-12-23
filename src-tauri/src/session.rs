@@ -1015,7 +1015,9 @@ mod tests {
         }
 
         async fn until(&self, what: impl Fn(&[UiEvent]) -> bool) {
-            for _ in 0..500 {
+            // Longer than FLUSH_TIMEOUT, for servers that never confirm.
+            let deadline = Instant::now() + FLUSH_TIMEOUT * 3;
+            while Instant::now() < deadline {
                 if what(&self.events.lock().unwrap()) {
                     return;
                 }
